@@ -106,8 +106,8 @@ const UI_SCREENS = [
 
 const METRICS = [
   {
-    value: '85%',
-    label: 'Screening Overhead Reduced',
+    value: 'Round 1',
+    label: 'Screening Automated',
     subtext: 'Eliminates repetitive initial phone screens and basic coding checks.',
     highlightColor: 'text-cyan-500 dark:text-cyan-400',
     borderColor: 'border-cyan-500/30',
@@ -589,7 +589,7 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                     Before: Legacy Hiring Funnel
                   </span>
                   <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300">
-                    2–3 weeks of email back-and-forth, 40+ hours of recruiter screen time per hire, zero anti-cheat verification, and high candidate drop-off.
+                    Weeks of email back-and-forth, hours of recruiter screen time per hire, zero anti-cheat verification, and high candidate drop-off.
                   </p>
                 </div>
                 <div className="space-y-2 md:border-l md:border-slate-300 dark:md:border-slate-700 md:pl-6">
@@ -597,7 +597,7 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                     After: Autonomous AI Voice &amp; Vision Agent
                   </span>
                   <p className="text-sm sm:text-base text-slate-900 dark:text-white font-medium">
-                    Instant 24/7 candidate interview bookings, 100% automated voice questioning with adaptive AI follow-ups, continuous computer vision proctoring, and comprehensive scorecards in &lt;60s.
+                    Instant 24/7 candidate interview bookings, 100% automated voice questioning with adaptive AI follow-ups, continuous computer vision proctoring, and automatically generated scorecards.
                   </p>
                 </div>
               </div>
@@ -1040,11 +1040,11 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                     Rapid Time-to-Hire Impact
                   </h3>
                   <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 leading-relaxed">
-                    Organizations deploying autonomous voice &amp; vision screening compress average technical hiring cycles from 21 days down to under 48 hours. Top-tier candidates are identified immediately, preventing them from accepting competing offers while waiting for initial screening calls.
+                    Candidates book and complete the first round on their own schedule, without waiting for a recruiter to call. Strong candidates surface quickly instead of sitting in a queue while competing offers arrive.
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-[11px] font-mono-tech text-purple-600 dark:text-purple-400">
-                  75% Reduction in Cycle Time
+                  Faster First Round, No Scheduling Lag
                 </div>
               </div>
             </div>

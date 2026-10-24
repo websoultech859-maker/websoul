@@ -14,14 +14,14 @@ const automationProjects = [
   },
   {
     title: 'PayloadPipe',
-    category: 'Webhook automation',
+    category: 'Lead routing',
     description:
-      'A reliable webhook pipeline that validates Facebook leads and Stripe events, prevents duplicates, and forwards clean data into your CRM.',
-    image: '/portfolio/payloadpipe/04-workflow-canvas.png',
-    imageAlt: 'PayloadPipe workflow connecting webhook validation and delivery steps',
-    tags: ['n8n', 'Supabase', 'Facebook Leads', 'Stripe'],
+      'Takes leads from Google Ads, website forms, Stripe and Meta (via your connector), cleans and de-duplicates them, and delivers them to your CRM within seconds, with a client dashboard. Zero leads lost across our failure tests.',
+    image: '/automations/payloadpipe/dashboard-overview.webp',
+    imageAlt: 'PayloadPipe client dashboard showing delivery health and recent leads (demo data)',
+    tags: ['n8n', 'Supabase', 'Next.js', 'Google Ads', 'Meta Lead Ads', 'Stripe'],
     page: 'payloadpipe' as const,
-    route: '/payloadpipe',
+    route: '/automations/payloadpipe',
   },
 ];
 

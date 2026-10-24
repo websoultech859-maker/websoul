@@ -1,9 +1,7 @@
 // src/lib/cloudinary.ts
-// Cloudinary unsigned image upload utility
-// Uses unsigned upload preset so no API secret is exposed in the browser
-
-const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string;
-const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string;
+// Signed Cloudinary image upload. The server (api/upload-signature) checks the admin
+// session and signs each upload, so the API secret never reaches the browser and
+// nobody else can upload to the account.
 
 export interface CloudinaryUploadResult {
   secure_url: string;
@@ -13,41 +11,41 @@ export interface CloudinaryUploadResult {
   format: string;
 }
 
-/**
- * Upload an image file to Cloudinary using an unsigned upload preset.
- * Returns the secure CDN URL of the uploaded image.
- *
- * Prerequisites:
- *  - Create an unsigned upload preset named "websoul_blogs" in your Cloudinary Dashboard
- *    (Settings → Upload → Upload presets → Add preset → Signing Mode: Unsigned)
- */
+interface UploadSignature {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+}
+
+async function getSignature(): Promise<UploadSignature> {
+  const res = await fetch('/api/upload-signature', { method: 'POST', credentials: 'same-origin' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `Could not prepare the upload (status ${res.status}).`);
+  return data as UploadSignature;
+}
+
+/** Upload an image file to Cloudinary and return its secure CDN URL. */
 export async function uploadImageToCloudinary(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<string> {
-  if (!CLOUD_NAME || !UPLOAD_PRESET) {
-    throw new Error(
-      'Cloudinary environment variables (VITE_CLOUDINARY_CLOUD_NAME / VITE_CLOUDINARY_UPLOAD_PRESET) are not set.'
-    );
-  }
+  const sig = await getSignature();
 
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('upload_preset', UPLOAD_PRESET);
-  formData.append('folder', 'websoul/blogs');
+  formData.append('api_key', sig.apiKey);
+  formData.append('timestamp', String(sig.timestamp));
+  formData.append('signature', sig.signature);
+  formData.append('folder', sig.folder);
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, true);
 
-    xhr.open('POST', url, true);
-
-    // Track upload progress
     xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && onProgress) {
-        const percent = Math.round((event.loaded / event.total) * 100);
-        onProgress(percent);
-      }
+      if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
     };
 
     xhr.onload = () => {

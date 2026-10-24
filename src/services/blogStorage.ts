@@ -8,13 +8,8 @@ import {
   doc,
   getDocs,
   getDoc,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
   query,
   orderBy,
-  serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -23,7 +18,7 @@ import { BlogPost, BlogFormData, BlogStats } from '../types/blog';
 const BLOGS_COLLECTION = 'blogs';
 
 // ─── Initial Seed Data ────────────────────────────────────────────────────────
-// These blogs are written to Firestore only if the collection is empty (first run).
+// Shown only if the Firestore collection is empty. The browser never writes to Firestore.
 export const INITIAL_BLOGS: Omit<BlogPost, 'createdAt' | 'updatedAt'>[] = [
   {
     id: 'blog-1',
@@ -125,6 +120,33 @@ function dispatchUpdate(blogs: BlogPost[]) {
   }
 }
 
+// ─── Admin writes (server-side, session-checked) ──────────────────────────────
+// All changes go through /api/blogs, which verifies the admin session cookie and
+// writes with the Firebase Admin SDK. Firestore rules deny writes from browsers.
+async function adminWrite(
+  action: 'create' | 'update' | 'delete' | 'togglePublish' | 'toggleFeatured',
+  payload: { id?: string; data?: unknown }
+): Promise<{ ok: true; id?: string } | { ok: false; error: string }> {
+  try {
+    const res = await fetch('/api/blogs', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...payload }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = res.status === 401 ? 'Your session has expired. Please sign in again.' : body?.error || `Request failed (${res.status}).`;
+      console.error('Blog write failed:', error);
+      return { ok: false, error };
+    }
+    return { ok: true, id: body?.id };
+  } catch (e) {
+    console.error('Blog write failed:', e);
+    return { ok: false, error: 'Network error. Please try again.' };
+  }
+}
+
 // ─── BlogStorageService ────────────────────────────────────────────────────────
 
 export class BlogStorageService {
@@ -139,25 +161,11 @@ export class BlogStorageService {
       const snapshot = await getDocs(q);
 
       if (snapshot.empty) {
-        // First run: seed the initial blogs
-        await BlogStorageService._seedInitialBlogs();
-        return BlogStorageService.getAllBlogs();
+        const now = new Date().toISOString();
+        const fallback = INITIAL_BLOGS.map((b) => ({ ...b, createdAt: now, updatedAt: now }) as BlogPost);
+        _cache = fallback;
+        return fallback;
       }
-
-      // Transparently patch any stale database documents containing legacy WebSoul
-      snapshot.docs.forEach((d) => {
-        const raw = d.data();
-        const rawAuthor = String(raw.author || '');
-        const rawRole = String(raw.authorRole || '');
-        const rawContent = String(raw.content || '');
-        if (/web\s*soul/i.test(rawAuthor) || /web\s*soul/i.test(rawRole) || /web\s*soul/i.test(rawContent)) {
-          updateDoc(doc(db, BLOGS_COLLECTION, d.id), {
-            author: formatBlogAuthor(rawAuthor),
-            authorRole: rawRole ? rawRole.replace(/web\s*soul/gi, 'Websoul') : 'Engineering Team',
-            content: rawContent.replace(/web\s*soul/gi, 'Websoul').replace(/websoul\.tech/gi, 'websoul.tech'),
-          }).catch(() => {});
-        }
-      });
 
       const blogs: BlogPost[] = snapshot.docs.map((d) =>
         docToBlogPost(d.id, d.data() as Record<string, unknown>)
@@ -168,19 +176,6 @@ export class BlogStorageService {
       console.error('Firestore getAllBlogs error:', e);
       // Fallback to cache if Firestore is not yet configured
       return _cache ?? [];
-    }
-  }
-
-  /** Seed initial blog posts into Firestore (one-time operation). */
-  private static async _seedInitialBlogs(): Promise<void> {
-    const now = new Date().toISOString();
-    for (const blog of INITIAL_BLOGS) {
-      const docRef = doc(db, BLOGS_COLLECTION, blog.id);
-      await setDoc(docRef, {
-        ...blog,
-        createdAt: now,
-        updatedAt: now,
-      });
     }
   }
 
@@ -245,114 +240,34 @@ export class BlogStorageService {
       };
     }
 
-    const readingTime = calculateReadingTime(data.content);
-    const now = new Date().toISOString();
-
-    try {
-      if (id) {
-        // Update existing document
-        const docRef = doc(db, BLOGS_COLLECTION, id);
-        const snap = await getDoc(docRef);
-        if (!snap.exists()) {
-          return { success: false, error: 'Blog not found to update.' };
-        }
-        const updatePayload = {
-          ...data,
-          slug: normalizedSlug,
-          readingTimeMinutes: readingTime,
-          updatedAt: serverTimestamp(),
-        };
-        await updateDoc(docRef, updatePayload);
-        const updatedBlog: BlogPost = {
-          ...(snap.data() as BlogPost),
-          ...data,
-          id,
-          slug: normalizedSlug,
-          readingTimeMinutes: readingTime,
-          updatedAt: now,
-          createdAt: (snap.data().createdAt as string) || now,
-        };
-        // Refresh cache
-        const all = await BlogStorageService.getAllBlogs();
-        dispatchUpdate(all);
-        return { success: true, blog: updatedBlog };
-      } else {
-        // Create new document with a generated ID
-        const newBlogData = {
-          ...data,
-          slug: normalizedSlug,
-          readingTimeMinutes: readingTime,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-        const docRef = await addDoc(collection(db, BLOGS_COLLECTION), newBlogData);
-        const newBlog: BlogPost = {
-          ...data,
-          id: docRef.id,
-          slug: normalizedSlug,
-          readingTimeMinutes: readingTime,
-          createdAt: now,
-          updatedAt: now,
-        };
-        // Refresh cache
-        const all = await BlogStorageService.getAllBlogs();
-        dispatchUpdate(all);
-        return { success: true, blog: newBlog };
-      }
-    } catch (e) {
-      console.error('Firestore saveBlog error:', e);
-      return { success: false, error: 'Failed to save blog post to Firestore. Check your Firebase config.' };
-    }
+    const result = await adminWrite(id ? 'update' : 'create', { id, data: { ...data, slug: normalizedSlug } });
+    if (!result.ok) return { success: false, error: result.error };
+    const all = await BlogStorageService.getAllBlogs();
+    dispatchUpdate(all);
+    return { success: true, blog: all.find((b) => b.id === (id || result.id)) };
   }
 
   public static async deleteBlog(id: string): Promise<boolean> {
-    try {
-      await deleteDoc(doc(db, BLOGS_COLLECTION, id));
-      const all = await BlogStorageService.getAllBlogs();
-      dispatchUpdate(all);
-      return true;
-    } catch (e) {
-      console.error('Firestore deleteBlog error:', e);
-      return false;
-    }
+    const result = await adminWrite('delete', { id });
+    if (!result.ok) return false;
+    dispatchUpdate(await BlogStorageService.getAllBlogs());
+    return true;
   }
 
   public static async togglePublish(id: string): Promise<BlogPost | undefined> {
-    try {
-      const docRef = doc(db, BLOGS_COLLECTION, id);
-      const snap = await getDoc(docRef);
-      if (!snap.exists()) return undefined;
-      const current = snap.data() as BlogPost;
-      await updateDoc(docRef, {
-        isPublished: !current.isPublished,
-        updatedAt: serverTimestamp(),
-      });
-      const all = await BlogStorageService.getAllBlogs();
-      dispatchUpdate(all);
-      return all.find((b) => b.id === id);
-    } catch (e) {
-      console.error('Firestore togglePublish error:', e);
-      return undefined;
-    }
+    const result = await adminWrite('togglePublish', { id });
+    if (!result.ok) return undefined;
+    const all = await BlogStorageService.getAllBlogs();
+    dispatchUpdate(all);
+    return all.find((b) => b.id === id);
   }
 
   public static async toggleFeatured(id: string): Promise<BlogPost | undefined> {
-    try {
-      const docRef = doc(db, BLOGS_COLLECTION, id);
-      const snap = await getDoc(docRef);
-      if (!snap.exists()) return undefined;
-      const current = snap.data() as BlogPost;
-      await updateDoc(docRef, {
-        isFeatured: !current.isFeatured,
-        updatedAt: serverTimestamp(),
-      });
-      const all = await BlogStorageService.getAllBlogs();
-      dispatchUpdate(all);
-      return all.find((b) => b.id === id);
-    } catch (e) {
-      console.error('Firestore toggleFeatured error:', e);
-      return undefined;
-    }
+    const result = await adminWrite('toggleFeatured', { id });
+    if (!result.ok) return undefined;
+    const all = await BlogStorageService.getAllBlogs();
+    dispatchUpdate(all);
+    return all.find((b) => b.id === id);
   }
 
   public static async getStats(): Promise<BlogStats> {

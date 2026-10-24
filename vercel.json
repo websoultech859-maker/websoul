@@ -31,6 +31,11 @@
   ],
   "redirects": [
     {
+      "source": "/payloadpipe",
+      "destination": "/automations/payloadpipe",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {

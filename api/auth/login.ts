@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
+import { getJwtSecret } from '../_lib/auth.js';
 
 interface AdminAccount {
   email: string;
@@ -119,18 +120,6 @@ function getConfiguredAdmins(): AdminAccount[] {
   return admins;
 }
 
-function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
-    if (isProduction) {
-      throw new Error('JWT_SECRET environment variable is missing on the server.');
-    }
-    console.warn('[SECURITY WARNING] Using fallback JWT secret for non-production development.');
-    return 'websoul_dev_fallback_secret_key_only';
-  }
-  return secret;
-}
 
 function createToken(user: AdminAccount): string {
   const secret = getJwtSecret();
@@ -239,7 +228,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
 
     // Secure HttpOnly session cookie to protect token against XSS exfiltration
-    const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+    const isProduction = Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production';
     const cookieFlags = [
       `websoul_auth_token=${encodeURIComponent(token)}`,
       'Path=/',

@@ -94,15 +94,23 @@
         ]
       }
     </script>
-  <!-- Google tag (gtag.js) - Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-F64N2LC4LV"></script>
+  <!-- Google Analytics 4: not loaded when the browser sends Global Privacy Control / Do Not Track,
+       or the visitor turned analytics off on /privacy. Google signals and ad personalization are off. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-F64N2LC4LV', {
-      page_path: window.location.pathname
-    });
+    (function () {
+      var id = 'G-F64N2LC4LV';
+      var off = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+      try { off = off || localStorage.getItem('websoul_analytics') === 'off'; } catch (e) {}
+      if (off) { window['ga-disable-' + id] = true; return; }
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+      document.head.appendChild(s);
+      gtag('js', new Date());
+      gtag('config', id, { page_path: window.location.pathname, allow_google_signals: false, allow_ad_personalization_signals: false });
+    })();
   </script>
 </head>
 

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
+import { getJwtSecret } from '../_lib/auth.js';
 
 interface DecodedTokenPayload {
   email: string;
@@ -9,18 +10,6 @@ interface DecodedTokenPayload {
   exp: number;
 }
 
-function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
-    if (isProduction) {
-      throw new Error('JWT_SECRET environment variable is missing on the server.');
-    }
-    console.warn('[SECURITY WARNING] Using fallback JWT secret for non-production development.');
-    return 'websoul_dev_fallback_secret_key_only';
-  }
-  return secret;
-}
 
 function verifyToken(token: string, secret: string): DecodedTokenPayload | null {
   try {

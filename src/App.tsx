@@ -11,6 +11,7 @@ import { AdminBlogForm } from './components/admin/AdminBlogForm';
 import { AutomationsPage } from './components/AutomationsPage';
 import { PayloadPipePage } from './components/PayloadPipePage';
 import { AiHiringCaseStudyPage } from './components/AiHiringCaseStudyPage';
+import { PrivacyPolicyPage, TermsPage, DataDeletionPage, AccessibilityPage } from './components/LegalPages';
 import { trackPageView } from './lib/analytics';
 
 // ==========================================
@@ -33,14 +34,12 @@ export type Page =
   | 'admin-blog-edit'
   | 'automations'
   | 'ai-hiring-agent'
-  | 'payloadpipe';
+  | 'payloadpipe'
+  | 'privacy'
+  | 'terms'
+  | 'data-deletion'
+  | 'accessibility';
 
-
-export interface ProjectResult {
-  label: string;
-  before: string;
-  after: string;
-}
 
 export interface Project {
   id: number;
@@ -53,10 +52,6 @@ export interface Project {
   liveUrl?: string;
   challenge: string;
   solution: string;
-  results: ProjectResult[];
-  quote: string;
-  quoteAuthor: string;
-  quoteRole: string;
 }
 
 export interface TechStackItem {
@@ -84,289 +79,78 @@ export interface CodeSnippet {
   lines: { text: string; type: 'keyword' | 'string' | 'comment' | 'normal' }[][];
 }
 
-export interface TestimonialItem {
-  id: number;
-  quote: string;
-  author: string;
-  role: string;
-  image: string;
-  rating: number;
-  highlightMetric: string;
-}
-
 // ==========================================
-// 2. HARDCODED REALISTIC DATA
+// 2. SITE DATA
 // ==========================================
-export const TESTIMONIALS: TestimonialItem[] = [
-  {
-    id: 1,
-    quote: "Websoul transformed our slow legacy app into a blazingly fast interface that our users actually enjoy using every single day. Load times dropped by 90%.",
-    author: "Maya Patel",
-    role: "Head of Product at Orbit Analytics",
-    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop&auto=format",
-    rating: 5,
-    highlightMetric: "90% Load Reduction",
-  },
-  {
-    id: 2,
-    quote: "The e-commerce platform engineered by Websoul doubled our conversion rates within 30 days. Their code quality, design polish, and speed of delivery were truly world-class.",
-    author: "Marcus Vance",
-    role: "Founder & CEO at Nexus Commerce",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&auto=format",
-    rating: 5,
-    highlightMetric: "+114% Conversion Rate",
-  },
-  {
-    id: 3,
-    quote: "Working with Websoul was effortless. They took our complex SaaS dashboard concept and delivered a pixel-perfect, highly responsive React application weeks ahead of deadline.",
-    author: "Sophia Lin",
-    role: "VP of Growth at Pulse AI",
-    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&h=200&fit=crop&auto=format",
-    rating: 5,
-    highlightMetric: "3 Weeks Ahead of Schedule",
-  },
-  {
-    id: 4,
-    quote: "Websoul's full-stack expertise helped us pass rigorous security audits while maintaining a silky-smooth 60fps user experience across all desktop and mobile browsers.",
-    author: "David Reynolds",
-    role: "CTO at FinEdge Solutions",
-    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&auto=format",
-    rating: 5,
-    highlightMetric: "60fps Smooth UX",
-  },
-];
-
 export const PROJECTS: Project[] = [
   {
     id: 1,
     title: "Fulfillment Ink",
     tagline: "Seamless order fulfillment & logistics management platform",
-    result: "Streamlined logistics tracking & 99.77% US nationwide reach",
+    result: "Unified fulfillment dashboard: rate estimates, order tracking and customer accounts",
     category: "Web App",
     tags: ["React", "Node.js", "Tailwind CSS", "Logistics API"],
     image: "/projects/fulfillemnt.jpg",
     liveUrl: "https://www.fulfillment.ink/",
     challenge: "Fulfillment logistics required a single unified operator platform to manage ground transit, rate calculations, and order tracking from start to finish.",
-    solution: "Designed and built an enterprise fulfillment dashboard with instant custom rate estimates, real-time node tracking, and seamless customer account management.",
-    results: [
-      { label: "Ground Transit", before: "4-7 days", after: "1-3 days" },
-      { label: "US Reach", before: "82%", after: "99.77%" },
-      { label: "Order Accuracy", before: "91%", after: "99.9%" }
-    ],
-    quote: "One operator now owns our order flow from start to finish. Our clients love the real-time tracking transparency.",
-    quoteAuthor: "Marcus Vance",
-    quoteRole: "VP of Logistics"
+    solution: "Designed and built an enterprise fulfillment dashboard with instant custom rate estimates, real-time node tracking, and seamless customer account management."
   },
   {
     id: 2,
     title: "Family Dashboard",
     tagline: "Interactive family routine & chore tracking web app",
-    result: "Simplified daily family routines & habit tracking",
+    result: "Routines, chores and habit tracking for the whole family",
     category: "Web App",
     tags: ["React", "TypeScript", "Tailwind CSS", "PWA"],
     image: "/projects/familyimg.webp",
     liveUrl: "https://family-dashboard-mu-ten.vercel.app/",
     challenge: "Managing morning and evening family routines, chore tracking, and daily habit reminders across multiple family members was fragmented and hard to track.",
-    solution: "Created a colorful, intuitive web application allowing family members to set morning/evening routines, check off daily habits, track points, and sync family progress in real time.",
-    results: [
-      { label: "Habit Completion", before: "42%", after: "89%" },
-      { label: "Daily Active Sync", before: "0%", after: "100%" },
-      { label: "User Engagement", before: "1.5/5", after: "4.9/5" }
-    ],
-    quote: "The Family Dashboard made routine tracking fun for everyone. Clean UI, super smooth, and effortless to use.",
-    quoteAuthor: "Sarah Chen",
-    quoteRole: "Product Designer & Parent"
+    solution: "Created a colorful, intuitive web application allowing family members to set morning/evening routines, check off daily habits, track points, and sync family progress in real time."
   },
   {
     id: 3,
     title: "Leo's Steam Wash",
     tagline: "Premium eco-friendly steam car detailing in Edinburgh",
-    result: "Increased online detailing bookings by 240%",
+    result: "Premium detailing site with tiered pricing and online booking",
     category: "Landing Page",
     tags: ["React", "Tailwind CSS", "Booking API", "Web Design"],
     image: "/projects/Leoimg.webp",
     liveUrl: "https://www.leosteamwash.com/",
     challenge: "Premium steam auto detailing service in Edinburgh needed a high-end luxury digital storefront to showcase eco-friendly steam technology and convert vehicle owners.",
-    solution: "Crafted an elegant dark-theme website featuring interactive tier pricing (Gold, Silver, Platinum), service area highlights, steam technology benefits, and instant online booking.",
-    results: [
-      { label: "Online Bookings", before: "8/mo", after: "38/mo" },
-      { label: "Mobile Conversion", before: "1.2%", after: "4.1%" },
-      { label: "Avg Order Value", before: "£65", after: "£180" }
-    ],
-    quote: "Our new site reflects the premium luxury quality of our detailing services. Bookings skyrocketed immediately after launch.",
-    quoteAuthor: "Leo Strachan",
-    quoteRole: "Owner & Master Detailer"
+    solution: "Crafted an elegant dark-theme website featuring interactive tier pricing (Gold, Silver, Platinum), service area highlights, steam technology benefits, and instant online booking."
   },
   {
     id: 4,
     title: "Hunting Blogs",
     tagline: "High-performance technical blog & content platform",
-    result: "Sub-second page loads & SEO-optimized blogging platform",
+    result: "Fast, SEO-ready blog and content platform",
     category: "Web App",
     tags: ["Next.js", "React", "Tailwind CSS"],
     image: "/projects/huntingimg.webp",
     challenge: "Needed a fast, clean blogging engine built with modern React & Next.js to share development tutorials and articles with optimal readability and SEO.",
-    solution: "Engineered a dynamic, light-weight blog with Next.js, featuring optimized content rendering, search capabilities, responsive typography, and fast page load times.",
-    results: [
-      { label: "Page Speed", before: "3.5s", after: "0.6s" },
-      { label: "Organic Reach", before: "150/mo", after: "1,800/mo" },
-      { label: "Reader Time", before: "1.2m", after: "4.5m" }
-    ],
-    quote: "Websoul delivered an incredibly sleek and blazing fast blog platform. Article load times are instant.",
-    quoteAuthor: "Alex Rivera",
-    quoteRole: "Content Lead & Creator"
+    solution: "Engineered a dynamic, light-weight blog with Next.js, featuring optimized content rendering, search capabilities, responsive typography, and fast page load times."
   },
   {
     id: 5,
     title: "MotosVin Report",
     tagline: "Comprehensive vehicle history & VIN report service",
-    result: "Simplified vehicle history reporting & accident checks",
+    result: "Automated VIN lookups with tiered report packages",
     category: "Web App",
     tags: ["React", "TypeScript", "Automotive API"],
     image: "/projects/motosimg.webp",
     challenge: "Car buyers and automotive enthusiasts needed a fast, reliable way to access official title history, accident records, and theft data from reputable vehicle information sources.",
-    solution: "Engineered a clean vehicle history portal featuring automated VIN lookup, tiered pricing packages, and instant downloadable report generation.",
-    results: [
-      { label: "Lookup Speed", before: "14s", after: "1.2s" },
-      { label: "Report Conversions", before: "2.1%", after: "5.8%" },
-      { label: "Data Accuracy", before: "88%", after: "99.4%" }
-    ],
-    quote: "The VIN reporting interface is intuitive and fast. Users get accurate vehicle data in seconds.",
-    quoteAuthor: "David Miller",
-    quoteRole: "Operations Lead"
+    solution: "Engineered a clean vehicle history portal featuring automated VIN lookup, tiered pricing packages, and instant downloadable report generation."
   },
   {
     id: 6,
     title: "Unilet Advisor",
     tagline: "Student rental review & property recommendation portal",
-    result: "Empowered 10,000+ students with verified rental reviews",
+    result: "Student housing reviews with property search",
     category: "Web Design",
     tags: ["React", "Next.js", "Tailwind CSS"],
     image: "/projects/uniletimg.webp",
     challenge: "Students needed a trustworthy platform to share rental experiences, rate student accommodation, and find top-rated housing options near universities.",
-    solution: "Built a community-driven student housing review website featuring property search, verified rating systems, and interactive landlord review submissions.",
-    results: [
-      { label: "Student Reviews", before: "0", after: "4,200+" },
-      { label: "Active Universities", before: "3", after: "28" },
-      { label: "Platform Rating", before: "3.4/5", after: "4.8/5" }
-    ],
-    quote: "Unilet Advisor has become the go-to resource for students seeking honest property reviews before renting.",
-    quoteAuthor: "Emily Watson",
-    quoteRole: "Student Community Manager"
-  },
-  {
-    id: 7,
-    title: "Orbit Analytics",
-    tagline: "Real-time SaaS dashboard",
-    result: "Reduced churn 34% with better UX",
-    category: "Web App",
-    tags: ["Next.js", "TypeScript", "Recharts"],
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=500&fit=crop&auto=format",
-    challenge: "Legacy dashboard suffered from 12s initial load times, 72% mobile drop-off rate, and clunky data visualizations servicing 50k daily active users.",
-    solution: "Rebuilt with Next.js App Router, streaming server-side rendering, and WebSocket live metric streaming without performance bottlenecks.",
-    results: [
-      { label: "Page Load Time", before: "12.4s", after: "1.1s" },
-      { label: "Mobile Retention", before: "28%", after: "61%" },
-      { label: "User Satisfaction", before: "3.2/5", after: "4.7/5" }
-    ],
-    quote: "Websoul transformed our slow legacy app into a blazingly fast interface that our users actually enjoy using every single day. Load times dropped by 90%.",
-    quoteAuthor: "Maya Patel",
-    quoteRole: "Head of Product"
-  },
-  {
-    id: 8,
-    title: "Bloom Botanics",
-    tagline: "Premium e-commerce plant brand",
-    result: "Conversion rate up 58% post-launch",
-    category: "E-commerce",
-    tags: ["Next.js", "Stripe", "Sanity"],
-    image: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&h=500&fit=crop&auto=format",
-    challenge: "Outgrew generic Etsy store templates, needing a custom brand identity with subscription plant care management and high-converting checkout.",
-    solution: "Moving from Etsy, built custom Sanity storefront with Stripe subscriptions, localized currency, and tailored care recommendations.",
-    results: [
-      { label: "Average Order Value", before: "$48", after: "$94" },
-      { label: "Conversion Rate", before: "1.8%", after: "2.9%" },
-      { label: "Monthly Revenue", before: "$12k/mo", after: "$38k/mo" }
-    ],
-    quote: "Our new storefront feels elevated, luxury, and smooth. Sales nearly tripled within two months of our digital relaunch.",
-    quoteAuthor: "Cleo Harrington",
-    quoteRole: "Founder"
-  },
-  {
-    id: 9,
-    title: "Meridian Law",
-    tagline: "Authority site for boutique law firm",
-    result: "Qualified leads up 220% in 3 months",
-    category: "Landing Page",
-    tags: ["Next.js", "Tailwind", "Resend"],
-    image: "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=800&h=500&fit=crop&auto=format",
-    challenge: "Outdated legal site lacked SEO structured data, failed Core Web Vitals, and failed to filter low-intent prospective legal clients.",
-    solution: "Engineered high-converting landing pages built with structured data markup, Core Web Vitals optimization, and an interactive lead-qualification funnel.",
-    results: [
-      { label: "Google Ranking", before: "Page 6", after: "Page 1" },
-      { label: "Organic Traffic", before: "340/mo", after: "2,100/mo" },
-      { label: "Qualified Leads", before: "4/mo", after: "27/mo" }
-    ],
-    quote: "The return on investment was immediate. We went from chasing leads to receiving inquiries from ideal high-value corporate clients.",
-    quoteAuthor: "James Okonkwo",
-    quoteRole: "Managing Partner"
-  },
-  {
-    id: 10,
-    title: "Pulse Fitness",
-    tagline: "Booking & membership platform",
-    result: "Eliminated $2k/mo in software fees",
-    category: "Web App",
-    tags: ["React", "Node.js", "Postgres"],
-    image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&h=500&fit=crop&auto=format",
-    challenge: "Juggling 4 separate third-party SaaS subscriptions for class scheduling, payment processing, membership tracking, and SMS alerts.",
-    solution: "Replaced 4 SaaS tools with a unified custom member portal, class booking schedule, and automated billing engine built on React & Postgres.",
-    results: [
-      { label: "Software Costs", before: "$2,200/mo", after: "$0/mo" },
-      { label: "Class No-Shows", before: "23%", after: "8%" },
-      { label: "New Signups", before: "12/mo", after: "34/mo" }
-    ],
-    quote: "Not only did we save over twenty-four thousand dollars a year in software fees, but member attendance and satisfaction skyrocketed.",
-    quoteAuthor: "Dana Ruiz",
-    quoteRole: "Operations Director"
-  },
-  {
-    id: 11,
-    title: "Volta EV",
-    tagline: "Lead gen site for EV charging startup",
-    result: "Raised $1.2M with site as investor demo",
-    category: "Web Design",
-    tags: ["Next.js", "GSAP", "HubSpot"],
-    image: "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?w=800&h=500&fit=crop&auto=format",
-    challenge: "Emerging clean-tech startup needed a compelling visual showcase to present commercial charging infrastructure to investors and prospective host venues.",
-    solution: "Built an interactive map showcase, scroll-triggered vector animations, and automated HubSpot CRM integration for prospective hosts.",
-    results: [
-      { label: "Enterprise Inquiries", before: "0/mo", after: "18/mo" },
-      { label: "Investor Meetings", before: "2", after: "14" },
-      { label: "Series A Funding", before: "$0", after: "$1.2M" }
-    ],
-    quote: "Our pitch deck opened doors, but the website Websoul built closed our seed round. Investors were blown away by the clarity and execution.",
-    quoteAuthor: "Nico Vance",
-    quoteRole: "CEO"
-  },
-  {
-    id: 12,
-    title: "Knack Agency",
-    tagline: "Creative consultancy rebrand",
-    result: "Won an Awwwards SOTD nomination",
-    category: "Web Design",
-    tags: ["Webflow", "Figma", "Lottie"],
-    image: "https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=800&h=500&fit=crop&auto=format",
-    challenge: "Elite creative consultancy had an uninspiring digital footprint that failed to reflect their high-tier client roster and editorial capabilities.",
-    solution: "Crafted a bespoke digital experience with editorial typography, bespoke SVG & Lottie animations, and interactive case study layouts.",
-    results: [
-      { label: "Inbound Leads", before: "2/mo", after: "19/mo" },
-      { label: "Avg Project Size", before: "$8k", after: "$28k" },
-      { label: "Awwwards Status", before: "None", after: "SOTD Nominee" }
-    ],
-    quote: "Websoul gave our agency the digital presence we deserved. It immediately elevated our brand perception and tripled our average deal size.",
-    quoteAuthor: "Priya Nair",
-    quoteRole: "Creative Director"
+    solution: "Built a community-driven student housing review website featuring property search, verified rating systems, and interactive landlord review submissions."
   }
 ];
 
@@ -670,11 +454,11 @@ export const PROCESS_STEPS: ProcessStep[] = [
   }
 ];
 
-export const FILTER_CATEGORIES = ['All', 'Web Design', 'Web App', 'E-commerce', 'Landing Page'];
+export const FILTER_CATEGORIES = ['All', 'Web Design', 'Web App', 'Landing Page'];
 
 export const CODE_SNIPPETS: CodeSnippet[] = [
   {
-    filename: "orbit-analytics.ts",
+    filename: "live-metrics.ts",
     lines: [
       [
         { text: "// Real-time metric streaming hook", type: "comment" }
@@ -692,7 +476,7 @@ export const CODE_SNIPPETS: CodeSnippet[] = [
         { text: "socket = ", type: "normal" },
         { text: "await ", type: "keyword" },
         { text: "connectSocket(", type: "normal" },
-        { text: '"wss://orbit.api"', type: "string" },
+        { text: '"wss://api.example.com"', type: "string" },
         { text: ");", type: "normal" }
       ],
       [
@@ -719,7 +503,7 @@ export const CODE_SNIPPETS: CodeSnippet[] = [
     ]
   },
   {
-    filename: "bloom-botanics.ts",
+    filename: "storefront-cart.ts",
     lines: [
       [
         { text: "// Headless cart & checkout pipeline", type: "comment" }
@@ -761,7 +545,7 @@ export const CODE_SNIPPETS: CodeSnippet[] = [
     ]
   },
   {
-    filename: "meridian-law.ts",
+    filename: "lead-capture.ts",
     lines: [
       [
         { text: "// SEO Structured Schema Generator", type: "comment" }
@@ -1532,11 +1316,28 @@ export function Footer({ navigate, darkMode }: { navigate: (page: Page, id?: num
         {/* Bottom Bar */}
         <div className="border-t border-slate-200 dark:border-slate-800 mt-10 sm:mt-12 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
           <p className="text-xs font-mono-tech text-[#64748B] dark:text-slate-500">
-            copyright © 2025 Websoul. All rights reserved.
+            © {new Date().getFullYear()} Websoul. All rights reserved.
           </p>
-          <p className="text-xs font-mono-tech text-[#64748B] dark:text-slate-500">
-            Designed & built by Websoul
-          </p>
+          <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+            {([
+              ['privacy', 'Privacy Policy'],
+              ['terms', 'Terms of Service'],
+              ['data-deletion', 'Data deletion'],
+              ['accessibility', 'Accessibility'],
+            ] as [Page, string][]).map(([p, label]) => (
+              <a
+                key={p}
+                href={`/${p}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(p);
+                }}
+                className="text-xs font-mono-tech text-[#64748B] dark:text-slate-500 hover:text-[#0B192C] dark:hover:text-white"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>
@@ -1630,16 +1431,16 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
 
               <div className="grid grid-cols-3 gap-2.5 sm:gap-4 mt-8 lg:hidden">
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-xs rounded-xl p-2.5 sm:p-3 text-center">
-                  <div className="text-[10px] sm:text-xs text-[#64748B] dark:text-slate-400 mb-0.5 font-mono-tech">Avg. load</div>
-                  <div className="text-base sm:text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>0.9s</div>
+                  <div className="text-[10px] sm:text-xs text-[#64748B] dark:text-slate-400 mb-0.5 font-mono-tech">Templates</div>
+                  <div className="text-base sm:text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>None</div>
                 </div>
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-xs rounded-xl p-2.5 sm:p-3 text-center">
-                  <div className="text-[10px] sm:text-xs text-[#64748B] dark:text-slate-400 mb-0.5 font-mono-tech">Shipped</div>
-                  <div className="text-base sm:text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>47+</div>
+                  <div className="text-[10px] sm:text-xs text-[#64748B] dark:text-slate-400 mb-0.5 font-mono-tech">Reply time</div>
+                  <div className="text-base sm:text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>&lt; 24h</div>
                 </div>
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-xs rounded-xl p-2.5 sm:p-3 text-center">
-                  <div className="text-[10px] sm:text-xs text-[#64748B] dark:text-slate-400 mb-0.5 font-mono-tech">Rating</div>
-                  <div className="text-base sm:text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>4.9/5</div>
+                  <div className="text-[10px] sm:text-xs text-[#64748B] dark:text-slate-400 mb-0.5 font-mono-tech">Core stack</div>
+                  <div className="text-base sm:text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>React · n8n</div>
                 </div>
               </div>
             </div>
@@ -1688,16 +1489,16 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
 
               <div className="flex items-center justify-between gap-4 mt-6">
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm rounded-xl p-3 flex-1 text-center">
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 mb-1 font-mono-tech">Avg. load time</div>
-                  <div className="text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>0.9s</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 mb-1 font-mono-tech">Templates used</div>
+                  <div className="text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>None</div>
                 </div>
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm rounded-xl p-3 flex-1 text-center">
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 mb-1 font-mono-tech">Projects shipped</div>
-                  <div className="text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>47+</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 mb-1 font-mono-tech">Reply time</div>
+                  <div className="text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>&lt; 24h</div>
                 </div>
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm rounded-xl p-3 flex-1 text-center">
-                  <div className="text-xs text-[#64748B] dark:text-slate-400 mb-1 font-mono-tech">Client satisfaction</div>
-                  <div className="text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>4.9/5</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400 mb-1 font-mono-tech">Core stack</div>
+                  <div className="text-xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>React · n8n</div>
                 </div>
               </div>
             </div>
@@ -1917,9 +1718,6 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
           ))}
         </div>
       </section>
-
-      {/* TESTIMONIALS */}
-      <TestimonialsSection />
 
       {/* LATEST 3 BLOGS SECTION */}
       <LatestBlogsSection onNavigate={(p, param) => navigate(p as Page, param as any)} />
@@ -2163,45 +1961,6 @@ export function ProjectDetailPage({
                 {tag}
               </span>
             ))}
-          </div>
-        </div>
-
-        <div className="mb-8 sm:mb-12">
-          <h3 className="text-lg sm:text-xl font-bold text-[#0B192C] dark:text-white mb-4 sm:mb-6" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-            Key Impact & Results
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-            {project.results.map((res, i) => (
-              <div
-                key={i}
-                className="rounded-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs flex flex-col justify-between"
-              >
-                <span className="text-xs font-mono-tech text-[#64748B] dark:text-slate-400 mb-2 sm:mb-3 uppercase tracking-wider block font-semibold">
-                  {res.label}
-                </span>
-                <div className="flex items-baseline gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm text-[#94A3B8] line-through decoration-[#0B192C] dark:decoration-blue-400">
-                    {res.before}
-                  </span>
-                  <span className="text-[#0B192C] dark:text-blue-400 font-bold">→</span>
-                  <span className="text-xl sm:text-2xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                    {res.after}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl sm:rounded-2xl p-5 sm:p-8 border border-slate-200 dark:border-slate-700 border-l-4 border-l-[#0B192C] dark:border-l-blue-500 bg-[#F8FAFC] dark:bg-slate-800/60 mb-12 sm:mb-16">
-          <p className="text-base sm:text-lg italic text-[#0B192C] dark:text-slate-100 mb-3 sm:mb-4 leading-relaxed">
-            "{project.quote}"
-          </p>
-          <div className="text-xs sm:text-sm font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-            {project.quoteAuthor}{' '}
-            <span className="font-normal font-mono-tech text-[#475569] dark:text-slate-400 text-xs">
-              — {project.quoteRole}
-            </span>
           </div>
         </div>
 
@@ -2968,7 +2727,8 @@ export function ContactPage() {
                 </button>
 
                 <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 font-mono-tech">
-                  🔒 We respect your privacy. No spam or unsolicited sales calls.
+                  We only use your details to reply to you. No spam. See our{' '}
+                  <a href="/privacy" className="underline underline-offset-2 hover:text-[#0B192C] dark:hover:text-white">Privacy Policy</a>.
                 </p>
               </form>
             )}
@@ -3052,196 +2812,6 @@ export const FAQS: FAQItem[] = [
     answer: "You can reach out directly via our contact form or email us at contact@websoul.tech. We review your requirements and provide a detailed proposal and fixed timeline within 24 hours."
   }
 ];
-
-export function TestimonialsSection() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-
-  useEffect(() => {
-    if (isPaused) return;
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [isPaused]);
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-  };
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + TESTIMONIALS.length) % TESTIMONIALS.length);
-  };
-
-  const current = TESTIMONIALS[currentIndex];
-
-  return (
-    <section className="py-16 sm:py-24 bg-[#F8FAFC] dark:bg-slate-900/60 border-y border-slate-200 dark:border-slate-800 transition-colors duration-300 overflow-hidden relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-        <Reveal>
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-            <span className="text-xs font-mono-tech uppercase tracking-widest text-[#0B192C] dark:text-blue-400 font-semibold block mb-2">
-              Client Feedback
-            </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#0B192C] dark:text-white mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              Trusted by engineering & product leaders.
-            </h2>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400">
-              See how we've helped fast-growing companies transform load times, UX, and conversion rates.
-            </p>
-          </div>
-        </Reveal>
-
-        <Reveal>
-          <div
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            className="max-w-4xl mx-auto rounded-3xl p-6 sm:p-10 md:p-14 border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 shadow-xl relative overflow-hidden backdrop-blur-xs transition-all duration-300 mb-12 sm:mb-16"
-          >
-            <div className="absolute -right-16 -top-16 w-64 h-64 bg-blue-500/10 dark:bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-indigo-500/10 dark:bg-indigo-400/10 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8 relative z-10">
-              <div className="w-12 h-12 rounded-2xl bg-[#0B192C]/5 dark:bg-blue-950/60 border border-[#0B192C]/10 dark:border-blue-500/30 flex items-center justify-center text-[#0B192C] dark:text-blue-400 shrink-0">
-                <svg className="w-6 h-6" viewBox="0 0 40 40" fill="currentColor">
-                  <path d="M12 22H6C6 16.5 9.5 12 15 11V15C12 16 11 18 11 20H15V28H7V22H12Z" />
-                  <path d="M30 22H24C24 16.5 27.5 12 33 11V15C30 16 29 18 29 20H33V28H25V22H30Z" />
-                </svg>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono-tech font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20">
-                  {"★".repeat(current.rating)} 5.0
-                </span>
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono-tech font-bold text-blue-700 dark:text-blue-300 bg-blue-500/10 border border-blue-500/20">
-                  ⚡ {current.highlightMetric}
-                </span>
-              </div>
-            </div>
-
-            <div className="min-h-[140px] sm:min-h-[120px] flex items-center relative z-10">
-              <blockquote
-                key={current.id}
-                className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-[#0B192C] dark:text-slate-100 leading-snug tracking-tight animate-logo-intro"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                "{current.quote}"
-              </blockquote>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-6 mt-6 border-t border-slate-200/80 dark:border-slate-700/80 relative z-10">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src={current.image}
-                  alt={`${current.author} - ${current.role} Client Testimonial`}
-                  loading="lazy"
-                  decoding="async"
-                  width="200"
-                  height="200"
-                  className="w-12 h-12 rounded-full object-cover border-2 border-[#0B192C]/20 dark:border-blue-400/40 shrink-0 shadow-md"
-                />
-                <div>
-                  <div className="text-sm sm:text-base font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                    {current.author}
-                  </div>
-                  <div className="text-xs font-mono-tech text-[#1E3A8A] dark:text-blue-400 font-semibold">
-                    {current.role}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4 self-end sm:self-auto">
-                <div className="flex items-center gap-1.5">
-                  {TESTIMONIALS.map((t, idx) => (
-                    <button
-                      key={t.id}
-                      onClick={() => setCurrentIndex(idx)}
-                      aria-label={`Go to testimonial ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${idx === currentIndex
-                        ? 'w-7 bg-[#0B192C] dark:bg-blue-400'
-                        : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400 dark:hover:bg-slate-600'
-                        }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handlePrev}
-                    aria-label="Previous testimonial"
-                    className="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-[#0B192C] dark:text-slate-200 hover:bg-[#0B192C] hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all cursor-pointer shadow-xs"
-                  >
-                    ←
-                  </button>
-                  <button
-                    onClick={handleNext}
-                    aria-label="Next testimonial"
-                    className="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-[#0B192C] dark:text-slate-200 hover:bg-[#0B192C] hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all cursor-pointer shadow-xs"
-                  >
-                    →
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-
-        <Reveal>
-          <div className="relative w-full overflow-hidden py-2">
-            <div className="absolute top-0 bottom-0 left-0 w-16 sm:w-32 bg-gradient-to-r from-[#F8FAFC] dark:from-[#0F172A] to-transparent z-10 pointer-events-none" />
-            <div className="absolute top-0 bottom-0 right-0 w-16 sm:w-32 bg-gradient-to-l from-[#F8FAFC] dark:from-[#0F172A] to-transparent z-10 pointer-events-none" />
-
-            <div className="animate-marquee gap-6">
-              {[...TESTIMONIALS, ...TESTIMONIALS].map((t, index) => (
-                <div
-                  key={`${t.id}-${index}`}
-                  onClick={() => setCurrentIndex(t.id - 1)}
-                  className={`w-[320px] sm:w-[380px] p-5 sm:p-6 rounded-2xl border transition-all duration-300 cursor-pointer shrink-0 flex flex-col justify-between ${currentIndex === (t.id - 1)
-                    ? 'border-blue-500 dark:border-blue-400 bg-white dark:bg-slate-800 shadow-md scale-[1.02]'
-                    : 'border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700'
-                    }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[11px] font-mono-tech font-bold text-amber-500 dark:text-amber-400">
-                        ★★★★★
-                      </span>
-                      <span className="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                        {t.highlightMetric}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-[#334155] dark:text-slate-300 line-clamp-3 leading-relaxed mb-4">
-                      "{t.quote}"
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-700/60">
-                    <img
-                      src={t.image}
-                      alt={t.author}
-                      loading="lazy"
-                      decoding="async"
-                      width="100"
-                      height="100"
-                      className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
-                    />
-                    <div className="truncate">
-                      <div className="text-xs font-bold text-[#0B192C] dark:text-white truncate">
-                        {t.author}
-                      </div>
-                      <div className="text-[11px] font-mono-tech text-slate-500 dark:text-slate-400 truncate">
-                        {t.role}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
 
 export function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -3359,6 +2929,15 @@ export function NotFoundPage({ navigate }: { navigate: (page: Page) => void }) {
   );
 }
 
+const LEGAL_ROUTES: Record<string, Page> = {
+  '/privacy': 'privacy',
+  '/privacy-policy': 'privacy',
+  '/terms': 'terms',
+  '/terms-of-service': 'terms',
+  '/data-deletion': 'data-deletion',
+  '/accessibility': 'accessibility',
+};
+
 function getInitialRoute(): { page: Page; projectId: number; blogSlug?: string; editBlogId?: string } {
   if (typeof window === 'undefined') return { page: 'home', projectId: 1 };
   const path = window.location.pathname.replace(/\/$/, '');
@@ -3408,10 +2987,12 @@ function getInitialRoute(): { page: Page; projectId: number; blogSlug?: string; 
     return { page: 'ai-hiring-agent', projectId: 1 };
   } else if (lowerPath === '/automations' || hash === 'automations') {
     return { page: 'automations', projectId: 1 };
-  } else if (lowerPath === '' || lowerPath === '/' || hash === 'home' || hash === '') {
+  } else if (lowerPath === '' || lowerPath === '/' || hash === 'home') {
     return { page: 'home', projectId: 1 };
-  } else if (lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
+  } else if (lowerPath === '/automations/payloadpipe' || lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
     return { page: 'payloadpipe', projectId: 1 };
+  } else if (LEGAL_ROUTES[lowerPath]) {
+    return { page: LEGAL_ROUTES[lowerPath], projectId: 1 };
   } else {
     return { page: '404', projectId: 1 };
   }
@@ -3465,6 +3046,31 @@ export default function App() {
       description = 'An end-to-end recruitment platform conducting dynamic voice interviews, real-time computer vision proctoring, and automated candidate evaluations at scale.';
       canonical = 'https://www.websoul.tech/automations/ai-hiring-agent';
       breadcrumbName = 'AI Hiring Agent Case Study';
+    } else if (currentPage === 'payloadpipe') {
+      title = 'PayloadPipe: Ad Leads Into Your CRM, Clean and De-duplicated | Websoul';
+      description = 'How Websoul built PayloadPipe: Google Ads, Meta, website form and Stripe leads validated, cleaned, de-duplicated and delivered to your CRM, tested with 59 live checks.';
+      canonical = 'https://www.websoul.tech/automations/payloadpipe';
+      breadcrumbName = 'PayloadPipe';
+    } else if (currentPage === 'privacy') {
+      title = 'Privacy Policy | Websoul';
+      description = 'How Websoul collects, uses, shares and protects personal information, including lead data processed through PayloadPipe, and your privacy rights.';
+      canonical = 'https://www.websoul.tech/privacy';
+      breadcrumbName = 'Privacy Policy';
+    } else if (currentPage === 'terms') {
+      title = 'Terms of Service | Websoul';
+      description = 'The terms for using websoul.tech and working with Websoul, including PayloadPipe subscriptions.';
+      canonical = 'https://www.websoul.tech/terms';
+      breadcrumbName = 'Terms of Service';
+    } else if (currentPage === 'data-deletion') {
+      title = 'Data Deletion Instructions | Websoul';
+      description = 'How to ask Websoul to delete personal information, including data from Facebook Pages connected to PayloadPipe.';
+      canonical = 'https://www.websoul.tech/data-deletion';
+      breadcrumbName = 'Data Deletion';
+    } else if (currentPage === 'accessibility') {
+      title = 'Accessibility Statement | Websoul';
+      description = 'Websoul aims to meet WCAG 2.1 AA. How to report an accessibility problem on our website.';
+      canonical = 'https://www.websoul.tech/accessibility';
+      breadcrumbName = 'Accessibility';
     } else if (currentPage === 'automations') {
       title = 'Automation Projects | Websoul';
       description = 'Explore workflow integrations built to connect tools, handle data reliably, and reduce repetitive work.';
@@ -3666,10 +3272,12 @@ export default function App() {
         setCurrentPage('ai-hiring-agent');
       } else if (lowerPath === '/automations' || hash === 'automations') {
         setCurrentPage('automations');
-      } else if (lowerPath === '' || lowerPath === '/' || hash === 'home' || hash === '') {
+      } else if (lowerPath === '' || lowerPath === '/' || hash === 'home') {
         setCurrentPage('home');
-      } else if (lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
+      } else if (lowerPath === '/automations/payloadpipe' || lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
         setCurrentPage('payloadpipe');
+      } else if (LEGAL_ROUTES[lowerPath]) {
+        setCurrentPage(LEGAL_ROUTES[lowerPath]);
       } else {
         setCurrentPage('404');
       }
@@ -3731,7 +3339,15 @@ export default function App() {
     } else if (page === 'ai-hiring-agent') {
       targetPath = '/automations/ai-hiring-agent';
     } else if (page === 'payloadpipe') {
-      targetPath = '/payloadpipe';
+      targetPath = '/automations/payloadpipe';
+    } else if (page === 'privacy') {
+      targetPath = '/privacy';
+    } else if (page === 'terms') {
+      targetPath = '/terms';
+    } else if (page === 'data-deletion') {
+      targetPath = '/data-deletion';
+    } else if (page === 'accessibility') {
+      targetPath = '/accessibility';
     } else if (page === '404') {
       targetPath = '/404';
     }
@@ -3830,6 +3446,10 @@ export default function App() {
           {currentPage === 'blog-detail' && (
             <BlogDetailPage slug={currentBlogSlug} onNavigate={(p, param) => navigate(p as Page, param)} />
           )}
+          {currentPage === 'privacy' && <PrivacyPolicyPage navigate={(p) => navigate(p)} />}
+          {currentPage === 'terms' && <TermsPage navigate={(p) => navigate(p)} />}
+          {currentPage === 'data-deletion' && <DataDeletionPage navigate={(p) => navigate(p)} />}
+          {currentPage === 'accessibility' && <AccessibilityPage navigate={(p) => navigate(p)} />}
           {currentPage === '404' && <NotFoundPage navigate={(p) => navigate(p)} />}
         </main>
       </div>

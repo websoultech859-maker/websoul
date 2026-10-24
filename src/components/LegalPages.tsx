@@ -1,0 +1,630 @@
+import React, { useEffect, useState } from 'react';
+import { GA_MEASUREMENT_ID } from '../lib/analytics';
+
+const EFFECTIVE_DATE = 'October 25, 2026';
+const EMAIL = 'contact@websoul.tech';
+const ADDRESS = '3 Fir Street, Bury BL9 7QG, United Kingdom';
+const heading = { fontFamily: "'Space Grotesk', sans-serif" };
+export const ANALYTICS_PREF_KEY = 'websoul_analytics';
+
+type Navigate = (page: any, id?: number) => void;
+type Section = { id: string; title: string; body: React.ReactNode };
+
+function Mail() {
+  return (
+    <a href={`mailto:${EMAIL}`} className="text-blue-700 dark:text-blue-400 underline underline-offset-2">
+      {EMAIL}
+    </a>
+  );
+}
+
+function List({ items }: { items: React.ReactNode[] }) {
+  return (
+    <ul className="list-disc pl-5 space-y-2">
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+function LegalLayout({
+  eyebrow,
+  title,
+  intro,
+  sections,
+  navigate,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  intro: React.ReactNode;
+  sections: Section[];
+  navigate: Navigate;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="pt-24 sm:pt-32 pb-16 sm:pb-20 bg-white dark:bg-[#0F172A] transition-colors duration-300">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        <span className="text-xs font-mono-tech uppercase tracking-widest text-blue-700 dark:text-cyan-400 font-semibold block mb-3">{eyebrow}</span>
+        <h1 className="text-4xl sm:text-5xl font-bold text-[#0B192C] dark:text-white tracking-tight" style={heading}>
+          {title}
+        </h1>
+        <p className="mt-3 text-sm font-mono-tech text-[#64748B] dark:text-slate-500">Effective {EFFECTIVE_DATE}</p>
+        <div className="mt-6 text-base leading-8 text-[#334155] dark:text-slate-300">{intro}</div>
+
+        {sections.length > 3 ? (
+          <nav aria-label="On this page" className="mt-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/50 p-5">
+            <p className="text-xs font-mono-tech uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-3">On this page</p>
+            <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm list-decimal pl-5">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} className="text-[#0B192C] dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400">
+                    {s.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+
+        {children}
+
+        <div className="mt-10 space-y-10">
+          {sections.map((s, i) => (
+            <section key={s.id} id={s.id} className="scroll-mt-24">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#0B192C] dark:text-white mb-3" style={heading}>
+                {sections.length > 3 ? `${i + 1}. ` : ''}
+                {s.title}
+              </h2>
+              <div className="space-y-4 text-[15px] leading-7 text-[#334155] dark:text-slate-300">{s.body}</div>
+            </section>
+          ))}
+        </div>
+
+        <div className="mt-14 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <button type="button" onClick={() => navigate('privacy')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Privacy Policy</button>
+          <button type="button" onClick={() => navigate('terms')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Terms of Service</button>
+          <button type="button" onClick={() => navigate('data-deletion')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Data deletion</button>
+          <button type="button" onClick={() => navigate('accessibility')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Accessibility</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AnalyticsChoice() {
+  const [state, setState] = useState<'on' | 'off' | 'signal'>('on');
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+    if (nav.globalPrivacyControl === true || nav.doNotTrack === '1') {
+      setState('signal');
+      return;
+    }
+    try {
+      setState(localStorage.getItem(ANALYTICS_PREF_KEY) === 'off' ? 'off' : 'on');
+    } catch {
+      setState('on');
+    }
+  }, []);
+
+  const toggle = () => {
+    const next = state === 'on' ? 'off' : 'on';
+    try {
+      if (next === 'off') localStorage.setItem(ANALYTICS_PREF_KEY, 'off');
+      else localStorage.removeItem(ANALYTICS_PREF_KEY);
+    } catch {
+      /* storage blocked: the choice applies to this visit only */
+    }
+    (window as unknown as Record<string, boolean>)[`ga-disable-${GA_MEASUREMENT_ID}`] = next === 'off';
+    setState(next);
+  };
+
+  return (
+    <div className="mt-8 rounded-xl border border-slate-200 dark:border-slate-700 p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+      <div>
+        <p className="font-semibold text-[#0B192C] dark:text-white" style={heading}>Analytics on this browser</p>
+        <p className="text-sm text-[#475569] dark:text-slate-400 mt-1">
+          {state === 'signal'
+            ? 'Off. Your browser sends a Global Privacy Control or Do Not Track signal, so we do not load Google Analytics.'
+            : state === 'off'
+              ? 'Off. Google Analytics will not load on your next visit or page reload.'
+              : 'On. We use Google Analytics to understand which pages are useful.'}
+        </p>
+      </div>
+      {state !== 'signal' ? (
+        <button
+          type="button"
+          onClick={toggle}
+          className="shrink-0 rounded-xl px-5 py-2.5 font-semibold border border-slate-300 dark:border-slate-600 text-[#0B192C] dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          {state === 'on' ? 'Turn off analytics' : 'Turn analytics back on'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
+  const sections: Section[] = [
+    {
+      id: 'who-we-are',
+      title: 'Who we are',
+      body: (
+        <>
+          <p>
+            Websoul ("Websoul", "we", "us") is a web development and automation studio. We build websites, web applications and
+            automations, and we operate PayloadPipe, a service that delivers leads from advertising platforms and forms to our clients'
+            CRMs.
+          </p>
+          <p>
+            Our team works from Pakistan. Our correspondence address is {ADDRESS}. You can reach us at <Mail /> or +44 7401 890201.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'scope',
+      title: 'What this policy covers',
+      body: (
+        <>
+          <p>This policy explains how we handle personal information when you:</p>
+          <List
+            items={[
+              'visit websoul.tech or read our blog;',
+              'contact us, book a call, or become a client;',
+              'are a lead or customer of one of our clients, and your details pass through PayloadPipe or another system we run for that client.',
+            ]}
+          />
+          <p>
+            In the last case we act as a service provider (a "processor") for our client. The client decides why your information is
+            collected and what happens to it, and their privacy policy applies. We only process that information on their instructions.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'information',
+      title: 'Information we collect',
+      body: (
+        <>
+          <p className="font-semibold text-[#0B192C] dark:text-white">Information you give us</p>
+          <List
+            items={[
+              'Contact form: your name, email address, the type of project and your message.',
+              'Booking a call: the details you enter in our scheduling tool, such as name, email, phone number and preferred time.',
+              'Emails, calls and messages you send us.',
+              'Client accounts: your name, business name, business email, login details for your dashboard, and the details we need to invoice you.',
+            ]}
+          />
+          <p className="font-semibold text-[#0B192C] dark:text-white">Information collected automatically</p>
+          <List
+            items={[
+              'Pages you visit, how you reached them, your browser and device type, and an approximate location derived from your IP address, collected through Google Analytics and our hosting provider\'s server logs.',
+              'Cookies and similar storage, described in "Cookies and analytics" below.',
+            ]}
+          />
+          <p className="font-semibold text-[#0B192C] dark:text-white">Information we process for our clients</p>
+          <List
+            items={[
+              'Lead form submissions from Meta (Facebook and Instagram) Lead Ads, Google Ads lead forms, website forms and similar tools: typically name, email address, phone number, the answers given in the form, and campaign and platform identifiers.',
+              'Payment events from Stripe when a client enables them: payment identifiers, amounts and the customer email address.',
+              'Delivery records: when a lead arrived, where it was delivered, and any delivery errors.',
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'use',
+      title: 'How we use information',
+      body: (
+        <>
+          <List
+            items={[
+              'To reply to you, prepare proposals and provide the services you ask for.',
+              'To run PayloadPipe for our clients: validating, cleaning and de-duplicating leads, delivering them to the destinations the client chose, and showing the client a record of deliveries and failures.',
+              'To keep our systems secure, prevent abuse and fix problems.',
+              'To understand how our website is used and improve it.',
+              'To invoice clients, keep business records and meet legal obligations.',
+            ]}
+          />
+          <p>
+            We do not use our clients' lead data for our own marketing or advertising, we do not combine it across clients, and we do not
+            use it to train AI models.
+          </p>
+          <p>
+            <strong>We do not sell personal information</strong>, and we do not share it for cross-context behavioral advertising.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'platform-data',
+      title: 'Meta and Google platform data',
+      body: (
+        <>
+          <p>
+            When a client sends us leads from a Google Ads lead form, or from Facebook and Instagram Lead Ads through a connector the
+            client controls, we receive those submissions on the client's behalf. We use this data only to deliver each lead to the destinations that
+            client configured and to show the client their delivery history. We do not sell it, use it for advertising or profiling, or
+            share it with anyone other than the client and the service providers listed below.
+          </p>
+          <p>
+            We handle this data in line with the platform terms that apply to it. To ask for this data to be deleted, see our{' '}
+            <button type="button" onClick={() => navigate('data-deletion')} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
+              data deletion instructions
+            </button>
+            .
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'sharing',
+      title: 'Who we share information with',
+      body: (
+        <>
+          <p>We share personal information only with:</p>
+          <List
+            items={[
+              'Our clients, for leads and events we process on their behalf, including delivery to the CRMs and tools they choose.',
+              'Service providers that host or run parts of our services: Vercel (website and dashboard hosting), Supabase (database), Amazon Web Services (the automation server that processes leads), EmailJS (contact form email delivery), Trafft (call scheduling), Google (Analytics, and Firebase for our blog) and Cloudinary (blog images). They may only use the information to provide their service to us.',
+              'Authorities or other parties when required by law, or to protect our rights, our clients or the public.',
+              'A buyer or successor if our business is reorganized or sold, under the same protections described here.',
+            ]}
+          />
+          <p>We do not disclose personal information to third parties for their own direct marketing.</p>
+        </>
+      ),
+    },
+    {
+      id: 'cookies',
+      title: 'Cookies and analytics',
+      body: (
+        <>
+          <List
+            items={[
+              'Google Analytics sets cookies (such as _ga) to count visits and see which pages are used. We have turned off Google signals and ad personalization for our Analytics property.',
+              'We store your light or dark theme choice, and your analytics choice, in your browser\'s local storage.',
+              'People who sign in to the PayloadPipe dashboard, clients and Websoul staff, receive a sign-in cookie there. Website visitors do not.',
+            ]}
+          />
+          <p>
+            <strong>Your choices.</strong> If your browser sends a Global Privacy Control (GPC) or Do Not Track signal, we do not load
+            Google Analytics at all. You can also turn analytics off for this browser below, block cookies in your browser settings, or
+            install Google's{' '}
+            <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="text-blue-700 dark:text-blue-400 underline underline-offset-2">
+              Analytics opt-out add-on
+            </a>
+            .
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'retention',
+      title: 'How long we keep information',
+      body: (
+        <List
+          items={[
+            'Contact and booking requests: up to 24 months after our last conversation, unless you become a client.',
+            'Client account and billing records: for the length of the engagement, and afterwards for as long as tax and accounting laws require.',
+            'Lead data and delivery records processed for a client: while that client uses the service, unless the client asks us to delete them sooner. We delete them within 30 days after the client\'s service ends.',
+            'Analytics data: for the retention period set in our Google Analytics account, no longer than 14 months.',
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'security',
+      title: 'How we protect information',
+      body: (
+        <p>
+          Data is sent over HTTPS. Access to our systems requires authentication, and database rules restrict each client to their own
+          records. Dashboard passwords are handled by our authentication provider and are never stored in plain text. No system is perfectly secure, but if a breach affects your
+          personal information we will notify you and the relevant authorities as the law requires.
+        </p>
+      ),
+    },
+    {
+      id: 'rights',
+      title: 'Your privacy rights',
+      body: (
+        <>
+          <p>
+            Depending on where you live, you may have the right to ask us to: tell you what personal information we hold about you and
+            give you a copy; correct it; delete it; and stop using it for certain purposes. You will not be treated differently for using
+            these rights.
+          </p>
+          <p>
+            <strong>United States.</strong> Residents of California and other states with privacy laws (including Virginia, Colorado,
+            Connecticut, Utah, Texas and Oregon) can use the rights their state law gives them, including the rights to know, delete and
+            correct, and to opt out of sale, sharing or targeted advertising. We do not sell or share personal information or use it for
+            targeted advertising. You may use an authorized agent. If we decline a request, you can appeal by replying to our decision.
+          </p>
+          <p>
+            <strong>United Kingdom and European Economic Area.</strong> We rely on your consent (for optional analytics), on performing a
+            contract with you, and on our legitimate interests in running and securing our business. You can also complain to the UK
+            Information Commissioner's Office or your local data protection authority.
+          </p>
+          <p>
+            <strong>How to make a request.</strong> Email <Mail /> from the address you used with us. We may need to verify your identity
+            and will reply within 45 days (30 days for UK and EEA requests). If your information reached us as a lead for one of our
+            clients, please also contact that business; we will help them respond.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'children',
+      title: 'Children',
+      body: <p>Our website and services are for businesses and are not directed to children under 16. We do not knowingly collect their personal information.</p>,
+    },
+    {
+      id: 'transfers',
+      title: 'International transfers',
+      body: (
+        <p>
+          We work from Pakistan and our service providers store data in the United States and other countries. When we transfer personal
+          information across borders we rely on our providers' data protection terms and safeguards.
+        </p>
+      ),
+    },
+    {
+      id: 'changes',
+      title: 'Changes to this policy',
+      body: <p>We will update the effective date above when we change this policy. If a change is significant, we will tell our clients by email before it applies.</p>,
+    },
+    {
+      id: 'contact',
+      title: 'Contact us',
+      body: (
+        <p>
+          Questions or requests about privacy: <Mail />. Post: Websoul, {ADDRESS}.
+        </p>
+      ),
+    },
+  ];
+
+  return (
+    <LegalLayout
+      eyebrow="Legal"
+      title="Privacy Policy"
+      navigate={navigate}
+      intro={<p>This policy explains what personal information Websoul collects, why, who we share it with, and the choices and rights you have.</p>}
+      sections={sections}
+    >
+      <AnalyticsChoice />
+    </LegalLayout>
+  );
+}
+
+export function TermsPage({ navigate }: { navigate: Navigate }) {
+  const sections: Section[] = [
+    {
+      id: 'agreement',
+      title: 'Agreement',
+      body: (
+        <p>
+          These terms apply when you use websoul.tech or buy services from Websoul. By using the website or our services you agree to them.
+          If you are accepting for a business, you confirm you can bind that business.
+        </p>
+      ),
+    },
+    {
+      id: 'website',
+      title: 'Using our website',
+      body: (
+        <p>
+          You may browse and share our website for lawful purposes. Do not attempt to break into, overload or copy our systems, or use
+          the site to send spam or harmful code. Content on the site is for general information and may change without notice.
+        </p>
+      ),
+    },
+    {
+      id: 'projects',
+      title: 'Projects and services',
+      body: (
+        <p>
+          Each project is described in a proposal, quote or statement of work ("Order"). The Order sets the scope, price, timeline and
+          deliverables. If an Order conflicts with these terms, the Order wins for that project.
+        </p>
+      ),
+    },
+    {
+      id: 'payloadpipe',
+      title: 'PayloadPipe subscriptions',
+      body: (
+        <>
+          <List
+            items={[
+              'Fees. PayloadPipe has a one-time setup fee and a monthly subscription, as shown on our pricing page or in your Order. Prices are in US dollars and exclude taxes.',
+              'Billing and cancellation. Subscriptions are billed monthly in advance and renew until cancelled. You can cancel at any time by emailing us; service continues to the end of the paid month. Setup fees and partial months are not refunded, except where the law requires.',
+              'Your responsibilities. You are responsible for having a lawful basis and any consent needed to collect your leads and to contact them (for example under the TCPA and CAN-SPAM Act), for your own privacy notice, for following the terms of Meta, Google and any other platform you connect, and for keeping any keys, webhook URLs and logins we give you confidential.',
+              'Data you must not send. Do not send protected health information, payment card numbers, Social Security numbers or similar sensitive identifiers through PayloadPipe. The service is not designed or certified for them.',
+              'Service levels. We use reasonable efforts to keep PayloadPipe available and to retry deliveries when your destination is down, but we do not guarantee uninterrupted service unless your Order says so. Changes by third-party platforms or your CRM can affect delivery.',
+              'Data processing. We process lead data on your behalf as described in our Privacy Policy and your Order.',
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'payment',
+      title: 'Payment',
+      body: <p>Invoices are due on the terms stated in the Order. We may pause work or services on unpaid accounts after giving you notice.</p>,
+    },
+    {
+      id: 'ip',
+      title: 'Intellectual property',
+      body: (
+        <p>
+          When you have paid in full, you own the custom deliverables we create specifically for you, unless the Order says otherwise. We
+          keep ownership of our pre-existing tools, code libraries, know-how and services, including PayloadPipe, and grant you the right
+          to use them as part of your deliverables or subscription. We may describe the work in our portfolio unless you ask us not to.
+        </p>
+      ),
+    },
+    {
+      id: 'third-party',
+      title: 'Third-party services',
+      body: <p>Our work often relies on third-party platforms such as hosting, CRMs and advertising networks. Their terms and availability are outside our control, and you are responsible for any fees they charge you.</p>,
+    },
+    {
+      id: 'disclaimers',
+      title: 'Disclaimers',
+      body: (
+        <p>
+          Except as stated in an Order, the website and services are provided "as is". To the extent the law allows, we disclaim implied
+          warranties of merchantability, fitness for a particular purpose and non-infringement. We do not promise any particular business
+          result, such as a number of leads, sales or rankings.
+        </p>
+      ),
+    },
+    {
+      id: 'liability',
+      title: 'Limitation of liability',
+      body: (
+        <p>
+          To the extent the law allows, neither party is liable for indirect or consequential losses, or for lost profits, revenue or data.
+          Our total liability for any claim is limited to the fees you paid us in the 12 months before the claim. Nothing in these terms
+          limits liability that cannot be limited by law.
+        </p>
+      ),
+    },
+    {
+      id: 'indemnity',
+      title: 'Indemnity',
+      body: <p>You agree to cover our reasonable losses from claims arising out of data you send us without the necessary rights or consent, or your breach of a third-party platform's terms.</p>,
+    },
+    {
+      id: 'termination',
+      title: 'Ending our agreement',
+      body: <p>Either party may end a subscription as described above, or end an Order for serious breach that is not fixed within 14 days of notice. Sections that by their nature should survive, such as payment, ownership and liability, continue after it ends.</p>,
+    },
+    {
+      id: 'law',
+      title: 'Governing law',
+      body: <p>These terms are governed by the laws of England and Wales, and the courts of England and Wales have jurisdiction. If you are a consumer, you keep any protections the law of your home country or state gives you.</p>,
+    },
+    {
+      id: 'changes',
+      title: 'Changes and contact',
+      body: (
+        <p>
+          We may update these terms and will change the effective date above when we do. Changes do not affect Orders already signed.
+          Questions: <Mail />, or post to Websoul, {ADDRESS}.
+        </p>
+      ),
+    },
+  ];
+
+  return (
+    <LegalLayout
+      eyebrow="Legal"
+      title="Terms of Service"
+      navigate={navigate}
+      intro={<p>The rules for using websoul.tech and for working with Websoul, including PayloadPipe subscriptions.</p>}
+      sections={sections}
+    />
+  );
+}
+
+export function DataDeletionPage({ navigate }: { navigate: Navigate }) {
+  const sections: Section[] = [
+    {
+      id: 'website',
+      title: 'If you contacted us or booked a call',
+      body: (
+        <p>
+          Email <Mail /> with the subject "Data deletion request" from the address you used. We will delete your messages and booking
+          details, except anything we must keep by law, and confirm by email within 30 days.
+        </p>
+      ),
+    },
+    {
+      id: 'lead',
+      title: 'If you submitted a form or ad to one of our clients',
+      body: (
+        <>
+          <p>
+            Your details were collected by that business, and they decide what happens to them. Ask the business first. You can also email
+            us with your name, the email or phone number you used, and the business name; we will delete the lead records we hold for that
+            business and let them know, within 30 days.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'meta',
+      title: 'If your Facebook or Instagram leads are routed through PayloadPipe',
+      body: (
+        <>
+          <List
+            items={[
+              <>Email <Mail /> with the subject "Data deletion request" and the Page or ad account name.</>,
+              'We stop processing leads for that Page as soon as the client or you ask, and delete the lead records and delivery logs we hold for it within 30 days. We confirm by email when it is done.',
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'clients',
+      title: 'If you are a PayloadPipe client',
+      body: <p>Email us to close your account or to delete specific lead records. When your service ends, we delete your lead data and delivery records within 30 days.</p>,
+    },
+  ];
+
+  return (
+    <LegalLayout
+      eyebrow="Your data"
+      title="Data deletion"
+      navigate={navigate}
+      intro={<p>How to ask Websoul to delete personal information we hold about you. You do not need an account to make a request.</p>}
+      sections={sections}
+    />
+  );
+}
+
+export function AccessibilityPage({ navigate }: { navigate: Navigate }) {
+  const sections: Section[] = [
+    {
+      id: 'goal',
+      title: 'Our goal',
+      body: (
+        <p>
+          We want websoul.tech to be usable by everyone, including people who use screen readers, keyboard navigation or zoom. We aim to
+          meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, and we check new pages in both light and dark themes.
+        </p>
+      ),
+    },
+    {
+      id: 'limits',
+      title: 'Known limitations',
+      body: <p>Some older portfolio images and animated sections may not yet meet every guideline. We are reviewing them and fixing issues as we find them.</p>,
+    },
+    {
+      id: 'feedback',
+      title: 'Tell us about a problem',
+      body: (
+        <p>
+          If something on our site is hard to use, email <Mail /> with the page address and what happened. We will reply within 5 business
+          days and can send the information you need in another format.
+        </p>
+      ),
+    },
+  ];
+
+  return (
+    <LegalLayout
+      eyebrow="Accessibility"
+      title="Accessibility statement"
+      navigate={navigate}
+      intro={<p>Our commitment to making this website work for everyone.</p>}
+      sections={sections}
+    />
+  );
+}

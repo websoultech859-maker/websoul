@@ -999,7 +999,7 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                   </p>
                 </div>
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-[11px] font-mono-tech text-cyan-600 dark:text-cyan-400">
-                  GDPR &amp; SOC2 Aligned Storage
+                  Encrypted in transit and at rest
                 </div>
               </div>
 

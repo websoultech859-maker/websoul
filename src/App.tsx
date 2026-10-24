@@ -3053,17 +3053,17 @@ export default function App() {
       breadcrumbName = 'PayloadPipe';
     } else if (currentPage === 'privacy') {
       title = 'Privacy Policy | Websoul';
-      description = 'How Websoul collects, uses, shares and protects personal information, including lead data processed through PayloadPipe, and your privacy rights.';
+      description = 'How Websoul collects, uses, shares and protects personal information, including data processed through our automations such as PayloadPipe and the AI Hiring Agent, and your privacy rights.';
       canonical = 'https://www.websoul.tech/privacy';
       breadcrumbName = 'Privacy Policy';
     } else if (currentPage === 'terms') {
       title = 'Terms of Service | Websoul';
-      description = 'The terms for using websoul.tech and working with Websoul, including PayloadPipe subscriptions.';
+      description = 'The terms for using websoul.tech and working with Websoul, including our automation services and subscriptions.';
       canonical = 'https://www.websoul.tech/terms';
       breadcrumbName = 'Terms of Service';
     } else if (currentPage === 'data-deletion') {
       title = 'Data Deletion Instructions | Websoul';
-      description = 'How to ask Websoul to delete personal information, including data from Facebook Pages connected to PayloadPipe.';
+      description = 'How to ask Websoul to delete personal information, including data processed through our automations for leads and job applicants.';
       canonical = 'https://www.websoul.tech/data-deletion';
       breadcrumbName = 'Data Deletion';
     } else if (currentPage === 'accessibility') {

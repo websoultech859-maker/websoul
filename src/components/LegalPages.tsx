@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { GA_MEASUREMENT_ID } from '../lib/analytics';
 
-const EFFECTIVE_DATE = 'October 25, 2026';
+const EFFECTIVE_DATE = 'October 29, 2026';
 const EMAIL = 'contact@websoul.tech';
 const ADDRESS = '3 Fir Street, Bury BL9 7QG, United Kingdom';
 const heading = { fontFamily: "'Space Grotesk', sans-serif" };
@@ -156,7 +156,8 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
           <p>
             Websoul ("Websoul", "we", "us") is a web development and automation studio. We build websites, web applications and
             automations, and we run automation services for our clients, such as PayloadPipe (delivering leads from ads and forms to a
-            CRM) and our AI Hiring Agent (interview scheduling and AI-assisted screening). Our current automations are listed on our{' '}
+            CRM), our AI Hiring Agent (interview scheduling and AI-assisted screening) and Hospital AI (a WhatsApp and SMS appointment
+            assistant and dashboard for clinics). Our current automations are listed on our{' '}
             <button type="button" onClick={() => navigate('automations')} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
               Automations page
             </button>
@@ -178,7 +179,7 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
             items={[
               'visit websoul.tech or read our blog;',
               'contact us, book a call, or become a client;',
-              'are a lead, customer, job applicant or other contact of one of our clients, and your information passes through an automation we build or run for that client.',
+              'are a lead, customer, job applicant, patient or other contact of one of our clients, and your information passes through an automation we build or run for that client.',
             ]}
           />
           <p>
@@ -230,6 +231,22 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
               'Integrity checks: where the employer enables camera-based checks, they run inside the candidate\'s own browser. We keep only the results (for example, that the candidate left the camera view or a second person appeared), not the video. We do not create or keep biometric identifiers such as face geometry or voiceprints.',
             ]}
           />
+          <p className="font-medium text-[#0B192C] dark:text-slate-200">Clinic automations (such as Hospital AI)</p>
+          <List
+            items={[
+              'Patient contact details: name and the WhatsApp or mobile number the patient writes from, and whether they have opted out of text messages.',
+              'Messages the patient sends to the clinic\'s WhatsApp or SMS number, and the assistant\'s replies.',
+              'Appointments: doctor, date and time, status, reminders and booking notes entered by clinic staff.',
+              'Visit ratings and comments, requests to speak to a person, and the notes staff add when closing them.',
+              'Lab report notices sent by the clinic\'s lab system: the report type, a short note for staff and, where the clinic sends one, a link to the report. The assistant tells the patient a report is ready; it does not send results in the chat.',
+              'Clinic staff accounts: name, email, role and an activity log of changes made in the dashboard.',
+            ]}
+          />
+          <p>
+            Some of this is health information. The clinic decides what is collected and is responsible for telling its patients; we
+            process it only to run the service for that clinic. For clinics in the United States we sign a Business Associate Agreement
+            before any protected health information is processed, and only use providers who have signed one with us.
+          </p>
           <p className="font-medium text-[#0B192C] dark:text-slate-200">Other automations</p>
           <p>The information the client chooses to send through the automation, as described in that client’s agreement with us.</p>
         </>
@@ -243,14 +260,14 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
           <List
             items={[
               'To reply to you, prepare proposals and provide the services you ask for.',
-              'To run the automations our clients use, for example delivering leads to their CRM (PayloadPipe), or scheduling interviews, running AI-assisted screening interviews and sending scorecards to the hiring team (AI Hiring Agent), and to show clients a record of what was processed.',
+              'To run the automations our clients use, for example delivering leads to their CRM (PayloadPipe), scheduling interviews, running AI-assisted screening interviews and sending scorecards to the hiring team (AI Hiring Agent), or answering patients, booking appointments and sending reminders and rating requests for a clinic (Hospital AI), and to show clients a record of what was processed.',
               'To keep our systems secure, prevent abuse and fix problems.',
               'To understand how our website is used and improve it.',
               'To invoice clients, keep business records and meet legal obligations.',
             ]}
           />
           <p>
-            We do not use the information we process for clients (leads, applicants or anything else) for our own marketing or
+            We do not use the information we process for clients (leads, applicants, patients or anything else) for our own marketing or
             advertising, we do not combine it across clients, and we do not use it to train AI models.
           </p>
           <p>
@@ -265,13 +282,19 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
       body: (
         <>
           <p>
-            Some of our automations use AI models, such as Google Gemini, to transcribe speech, summarize answers or produce scores. The
-            AI provider processes this information only to return the result to us, under its business terms.
+            Some of our automations use AI models, such as Google Gemini, to transcribe speech, summarize answers, produce scores or
+            reply to patients' booking questions. The AI provider processes this information only to return the result to us, under its
+            business terms.
           </p>
           <p>
             AI results are there to support our client’s own decision. Our hiring automations are designed so that a person on the
             employer’s team makes the hiring decision; the automation does not reject or hire anyone by itself. If you are a candidate,
             you can ask the employer for a human review, a reasonable accommodation, or another way to be assessed.
+          </p>
+          <p>
+            Our clinic assistant does not give medical advice or make clinical decisions. It books appointments from the clinic&apos;s own
+            schedule after the patient confirms, and passes clinical questions, complaints and possible emergencies to the clinic&apos;s
+            staff.
           </p>
         </>
       ),
@@ -297,6 +320,12 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
             , including the Limited Use requirements.
           </p>
           <p>
+            When a clinic connects its WhatsApp Business number, messages between the clinic and its patients pass through Meta&apos;s
+            WhatsApp Business Platform; for clinics that use text messages, through Twilio. We use these messages only to reply to the
+            patient on the clinic&apos;s behalf and to show the clinic its own conversations, appointments and alerts. Patients who reply
+            STOP to a text message receive no further texts.
+          </p>
+          <p>
             We handle this data in line with the platform terms that apply to it. To ask for this data to be deleted, see our{' '}
             <button type="button" onClick={() => navigate('data-deletion')} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
               data deletion instructions
@@ -315,7 +344,7 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
           <List
             items={[
               'Our clients, for the information we process on their behalf, including delivery to the CRMs, calendars, email accounts and other tools they choose.',
-              'Service providers that host or run parts of our services: Vercel (website and dashboard hosting), Supabase (database), Amazon Web Services (our automation servers), Google (Gemini AI, Calendar, Gmail and Meet for hiring automations, Analytics, and Firebase for our blog), EmailJS (contact form email delivery), Trafft (call scheduling), Cloudinary (blog images), and the hosting and database providers named in a client\'s agreement for their automation. They may only use the information to provide their service to us.',
+              'Service providers that host or run parts of our services: Vercel (website and dashboard hosting), Supabase (database), Amazon Web Services (our automation servers), Google (Gemini AI, Calendar, Gmail and Meet for hiring automations, Analytics, and Firebase for our blog), Meta (WhatsApp Business Platform) and Twilio (text messages) for clinic automations, EmailJS (contact form email delivery), Trafft (call scheduling), Cloudinary (blog images), and the hosting and database providers named in a client\'s agreement for their automation. They may only use the information to provide their service to us.',
               'Authorities or other parties when required by law, or to protect our rights, our clients or the public.',
               'A buyer or successor if our business is reorganized or sold, under the same protections described here.',
             ]}
@@ -333,7 +362,7 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
             items={[
               'Google Analytics sets cookies (such as _ga) to count visits and see which pages are used. We have turned off Google signals and ad personalization for our Analytics property.',
               'We store your light or dark theme choice, and your analytics choice, in your browser\'s local storage.',
-              'People who sign in to a client dashboard for one of our automations (such as PayloadPipe), clients and Websoul staff, receive a sign-in cookie there. Website visitors do not.',
+              'People who sign in to a client dashboard for one of our automations (such as PayloadPipe or Hospital AI), clients and Websoul staff, receive a sign-in cookie there. Website visitors do not.',
             ]}
           />
           <p>
@@ -356,7 +385,7 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
           items={[
             'Contact and booking requests: up to 24 months after our last conversation, unless you become a client.',
             'Client account and billing records: for the length of the engagement, and afterwards for as long as tax and accounting laws require.',
-            'Information processed for a client (such as leads, applications, interview recordings, transcripts, scores and delivery records): for the period set in the client\'s agreement, and no longer than the client uses the service. The client can ask us to delete it sooner, and we delete it within 30 days after the client\'s service ends.',
+            'Information processed for a client (such as leads, applications, interview recordings, transcripts, scores, delivery records, and patient messages, appointments and ratings): for the period set in the client\'s agreement, and no longer than the client uses the service. Clinics can set a retention period after which older records are deleted automatically. The client can ask us to delete it sooner, and we delete it within 30 days after the client\'s service ends.',
             'Analytics data: for the retention period set in our Google Analytics account, no longer than 14 months.',
           ]}
         />
@@ -368,7 +397,9 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
       body: (
         <p>
           Data is sent over HTTPS. Access to our systems requires authentication, and database rules restrict each client to their own
-          records. Dashboard passwords are handled by our authentication provider and are never stored in plain text. No system is perfectly secure, but if a breach affects your
+          records. Dashboard passwords are handled by our authentication provider and are never stored in plain text. Access tokens for a
+          client&apos;s own accounts are encrypted, and incoming messages are accepted only with a valid signature from the platform that
+          sent them. No system is perfectly secure, but if a breach affects your
           personal information we will notify you and the relevant authorities as the law requires.
         </p>
       ),
@@ -396,8 +427,8 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
           </p>
           <p>
             <strong>How to make a request.</strong> Email <Mail /> from the address you used with us. We may need to verify your identity
-            and will reply within 45 days (30 days for UK and EEA requests). If your information reached us as a lead, applicant or
-            customer of one of our clients, please also contact that business; we will help them respond.
+            and will reply within 45 days (30 days for UK and EEA requests). If your information reached us as a lead, applicant,
+            patient or customer of one of our clients, please also contact that business; we will help them respond.
           </p>
         </>
       ),
@@ -484,17 +515,18 @@ export function TermsPage({ navigate }: { navigate: Navigate }) {
       body: (
         <>
           <p>
-            Our automation services include PayloadPipe, the AI Hiring Agent and the other automations listed on our Automations page.
+            Our automation services include PayloadPipe, the AI Hiring Agent, Hospital AI and the other automations listed on our Automations page.
             Your Order or plan sets out which automation you use, its features and its limits. This section applies to all of them.
           </p>
           <List
             items={[
-              'Fees. Automation services may have a one-time setup fee and a monthly subscription, as shown on our pricing pages or in your Order. Prices are in US dollars and exclude taxes.',
+              'Fees. Automation services may have a one-time setup fee and a monthly subscription, as shown on our pricing pages or in your Order. Prices are in US dollars unless the pricing page or your Order states another currency, and exclude taxes.',
               'Billing and cancellation. Subscriptions are billed monthly in advance and renew until cancelled. You can cancel at any time by emailing us; service continues to the end of the paid month. Setup fees and partial months are not refunded, except where the law requires.',
               'Your responsibilities. You are responsible for having a lawful basis and any notice or consent needed for the people whose information you send us (for example, to contact leads under the TCPA and CAN-SPAM Act), for your own privacy notice, for following the terms of Meta, Google and any other platform you connect, and for keeping any keys, webhook URLs and logins we give you confidential.',
               'Hiring automations. If you use a hiring automation, you are the employer and you make every hiring decision. You are responsible for telling candidates that AI is used and getting any consent the law requires, for offering reasonable accommodations and an alternative to AI assessment where needed, and for any bias audits, notices or record-keeping that apply to you, for example under the Illinois Artificial Intelligence Video Interview Act, New York City Local Law 144, the ADA and anti-discrimination laws.',
-              'AI output. AI-generated transcripts, summaries and scores can be wrong or incomplete. Review them before relying on them, and do not use them as the only basis for a hiring decision or any other decision with a significant effect on a person.',
-              'Data you must not send. Do not send protected health information, payment card numbers, Social Security numbers or similar sensitive identifiers through our automations, and do not ask candidates for protected characteristics such as race, religion, disability or age through them. Our automations are not designed or certified for this data.',
+              'Clinic automations. If you use a clinic automation, you remain responsible for patient care and for your patients\' consent to be messaged on WhatsApp or by text. The assistant books appointments and answers administrative questions only; it does not give medical advice, and you must monitor and respond to the handoffs and urgent alerts it sends you. It is not an emergency service.',
+              'AI output. AI-generated transcripts, summaries, scores and replies can be wrong or incomplete. Review them before relying on them, and do not use them as the only basis for a hiring decision or any other decision with a significant effect on a person.',
+              'Data you must not send. Do not send payment card numbers, Social Security numbers or similar sensitive identifiers through our automations, and do not ask candidates for protected characteristics such as race, religion, disability or age through them. Health information may be sent only through our clinic automations, as set out in your Order and, for clinics in the United States, after we have both signed a Business Associate Agreement.',
               'Service levels. We use reasonable efforts to keep our automations available and to retry when a connected tool is down, but we do not guarantee uninterrupted service unless your Order says so. Changes by third-party platforms or your own tools can affect how an automation works.',
               'Data processing. We process the personal information you send through our automations on your behalf, as described in our Privacy Policy and your Order.',
             ]}
@@ -513,7 +545,7 @@ export function TermsPage({ navigate }: { navigate: Navigate }) {
       body: (
         <p>
           When you have paid in full, you own the custom deliverables we create specifically for you, unless the Order says otherwise. We
-          keep ownership of our pre-existing tools, code libraries, know-how and services, including PayloadPipe, the AI Hiring Agent and our other automations, and grant you the right
+          keep ownership of our pre-existing tools, code libraries, know-how and services, including PayloadPipe, the AI Hiring Agent, Hospital AI and our other automations, and grant you the right
           to use them as part of your deliverables or subscription. We may describe the work in our portfolio unless you ask us not to.
         </p>
       ),
@@ -577,7 +609,7 @@ export function TermsPage({ navigate }: { navigate: Navigate }) {
       eyebrow="Legal"
       title="Terms of Service"
       navigate={navigate}
-      intro={<p>The rules for using websoul.tech and for working with Websoul, including our automation services such as PayloadPipe and the AI Hiring Agent.</p>}
+      intro={<p>The rules for using websoul.tech and for working with Websoul, including our automation services such as PayloadPipe, the AI Hiring Agent and Hospital AI.</p>}
       sections={sections}
     />
   );
@@ -607,6 +639,21 @@ export function DataDeletionPage({ navigate }: { navigate: Navigate }) {
             interview recordings, transcripts and scores) and let the business know.
           </p>
           <p>If you applied for a job, the employer may need to keep some records by law; we will pass your request to them.</p>
+        </>
+      ),
+    },
+    {
+      id: 'patients',
+      title: 'If you messaged a clinic that uses Hospital AI',
+      body: (
+        <>
+          <p>
+            The clinic decides what happens to your messages, appointments and ratings, so ask the clinic first; its staff can see your
+            records. You can also email <Mail /> with your name, the phone number you used and the clinic&apos;s name. Within 30 days we
+            will delete the records we hold for you at that clinic and let the clinic know, except anything the clinic must keep by law,
+            such as appointment records.
+          </p>
+          <p>To stop text messages at any time, reply STOP to any text from the clinic.</p>
         </>
       ),
     },

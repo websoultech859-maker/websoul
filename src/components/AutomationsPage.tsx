@@ -23,6 +23,17 @@ const automationProjects = [
     page: 'payloadpipe' as const,
     route: '/automations/payloadpipe',
   },
+  {
+    title: 'Hospital AI',
+    category: 'Healthcare · WhatsApp & SMS',
+    description:
+      'A clinic assistant on WhatsApp and SMS that books, moves and cancels appointments from the real doctor schedule, sends reminders, collects ratings and hands patients to staff, with a front-desk dashboard and a multi-clinic owner console.',
+    image: '/automations/hospital-ai/dashboard-today.webp',
+    imageAlt: 'Hospital AI clinic dashboard Today page with handoffs, critical reports and the day sheet (demo data)',
+    tags: ['n8n', 'WhatsApp Cloud API', 'Twilio SMS', 'Gemini AI', 'Supabase', 'Next.js'],
+    page: 'hospital-ai' as const,
+    route: '/automations/hospital-ai',
+  },
 ];
 
 export function AutomationsPage({

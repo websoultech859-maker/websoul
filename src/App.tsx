@@ -10,6 +10,7 @@ import { AdminBlogList } from './components/admin/AdminBlogList';
 import { AdminBlogForm } from './components/admin/AdminBlogForm';
 import { AutomationsPage } from './components/AutomationsPage';
 import { PayloadPipePage } from './components/PayloadPipePage';
+import { HospitalAiPage } from './components/HospitalAiPage';
 import { AiHiringCaseStudyPage } from './components/AiHiringCaseStudyPage';
 import { PrivacyPolicyPage, TermsPage, DataDeletionPage, AccessibilityPage } from './components/LegalPages';
 import { trackPageView } from './lib/analytics';
@@ -35,6 +36,7 @@ export type Page =
   | 'automations'
   | 'ai-hiring-agent'
   | 'payloadpipe'
+  | 'hospital-ai'
   | 'privacy'
   | 'terms'
   | 'data-deletion'
@@ -2991,6 +2993,8 @@ function getInitialRoute(): { page: Page; projectId: number; blogSlug?: string; 
     return { page: 'home', projectId: 1 };
   } else if (lowerPath === '/automations/payloadpipe' || lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
     return { page: 'payloadpipe', projectId: 1 };
+  } else if (lowerPath === '/automations/hospital-ai' || lowerPath === '/case-studies/hospital-ai' || hash === 'hospital-ai') {
+    return { page: 'hospital-ai', projectId: 1 };
   } else if (LEGAL_ROUTES[lowerPath]) {
     return { page: LEGAL_ROUTES[lowerPath], projectId: 1 };
   } else {
@@ -3051,9 +3055,14 @@ export default function App() {
       description = 'How Websoul built PayloadPipe: Google Ads, Meta, website form and Stripe leads validated, cleaned, de-duplicated and delivered to your CRM, tested with 59 live checks.';
       canonical = 'https://www.websoul.tech/automations/payloadpipe';
       breadcrumbName = 'PayloadPipe';
+    } else if (currentPage === 'hospital-ai') {
+      title = 'Hospital AI: WhatsApp and SMS Booking Assistant for Clinics | Websoul';
+      description = 'How Websoul built Hospital AI: a WhatsApp and SMS assistant that books, reminds and collects ratings for clinics, with a front-desk dashboard and multi-clinic owner console, tested with 57 end-to-end checks.';
+      canonical = 'https://www.websoul.tech/automations/hospital-ai';
+      breadcrumbName = 'Hospital AI';
     } else if (currentPage === 'privacy') {
       title = 'Privacy Policy | Websoul';
-      description = 'How Websoul collects, uses, shares and protects personal information, including data processed through our automations such as PayloadPipe and the AI Hiring Agent, and your privacy rights.';
+      description = 'How Websoul collects, uses, shares and protects personal information, including data processed through our automations such as PayloadPipe, the AI Hiring Agent and Hospital AI, and your privacy rights.';
       canonical = 'https://www.websoul.tech/privacy';
       breadcrumbName = 'Privacy Policy';
     } else if (currentPage === 'terms') {
@@ -3063,7 +3072,7 @@ export default function App() {
       breadcrumbName = 'Terms of Service';
     } else if (currentPage === 'data-deletion') {
       title = 'Data Deletion Instructions | Websoul';
-      description = 'How to ask Websoul to delete personal information, including data processed through our automations for leads and job applicants.';
+      description = 'How to ask Websoul to delete personal information, including data processed through our automations for leads, job applicants and clinic patients.';
       canonical = 'https://www.websoul.tech/data-deletion';
       breadcrumbName = 'Data Deletion';
     } else if (currentPage === 'accessibility') {
@@ -3276,6 +3285,8 @@ export default function App() {
         setCurrentPage('home');
       } else if (lowerPath === '/automations/payloadpipe' || lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
         setCurrentPage('payloadpipe');
+      } else if (lowerPath === '/automations/hospital-ai' || lowerPath === '/case-studies/hospital-ai' || hash === 'hospital-ai') {
+        setCurrentPage('hospital-ai');
       } else if (LEGAL_ROUTES[lowerPath]) {
         setCurrentPage(LEGAL_ROUTES[lowerPath]);
       } else {
@@ -3340,6 +3351,8 @@ export default function App() {
       targetPath = '/automations/ai-hiring-agent';
     } else if (page === 'payloadpipe') {
       targetPath = '/automations/payloadpipe';
+    } else if (page === 'hospital-ai') {
+      targetPath = '/automations/hospital-ai';
     } else if (page === 'privacy') {
       targetPath = '/privacy';
     } else if (page === 'terms') {
@@ -3440,6 +3453,7 @@ export default function App() {
             <AiHiringCaseStudyPage navigate={(p, id) => navigate(p, id)} />
           )}
           {currentPage === 'payloadpipe' && <PayloadPipePage navigate={(p, id) => navigate(p, id)} />}
+          {currentPage === 'hospital-ai' && <HospitalAiPage navigate={(p, id) => navigate(p, id)} />}
           {currentPage === 'about' && <AboutPage navigate={(p, id) => navigate(p, id)} />}
           {currentPage === 'contact' && <ContactPage />}
           {currentPage === 'blog' && <BlogListPage onNavigate={(p, param) => navigate(p as Page, param)} />}

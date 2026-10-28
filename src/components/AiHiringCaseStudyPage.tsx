@@ -1067,7 +1067,7 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                 </span>
                 <h2
                   className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  style={{ fontFamily: "'Space Grotesk', sans-serif", color: '#FFFFFF' }}
                 >
                   Ready to eliminate screening bottlenecks in your organization?
                 </h2>

@@ -685,7 +685,7 @@ export function PayloadPipePage({ navigate }: { navigate: (page: any, id?: numbe
         <section className="pb-20 sm:pb-28">
           <Reveal>
             <div className="rounded-3xl bg-gradient-to-br from-[#0B192C] via-[#0F2747] to-[#0B192C] text-white p-8 sm:p-12 lg:p-14 border border-slate-800">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight max-w-2xl" style={heading}>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight max-w-2xl" style={{ ...heading, color: '#FFFFFF' }}>
                 See your own leads flow through it.
               </h2>
               <p className="mt-4 max-w-2xl text-slate-300 leading-7">

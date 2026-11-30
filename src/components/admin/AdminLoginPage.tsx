@@ -6,7 +6,7 @@ interface AdminLoginPageProps {
   darkMode?: boolean;
 }
 
-export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate, darkMode }) => {
+export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

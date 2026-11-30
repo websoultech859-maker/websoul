@@ -1,76 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import crypto from 'crypto';
-import { getJwtSecret } from '../_lib/auth.js';
-
-interface DecodedTokenPayload {
-  email: string;
-  name?: string;
-  role?: string;
-  iat: number;
-  exp: number;
-}
+import { getJwtSecret, isAllowedOrigin, verifyToken } from '../_lib/auth.js';
 
 
-function verifyToken(token: string, secret: string): DecodedTokenPayload | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return null;
 
-    const [header, payload, signature] = parts;
-
-    // Validate header algorithm and token type to prevent algorithm confusion attacks
-    const decodedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
-    if (!decodedHeader || decodedHeader.alg !== 'HS256' || decodedHeader.typ !== 'JWT') {
-      return null;
-    }
-
-    const expectedSig = crypto
-      .createHmac('sha256', secret)
-      .update(`${header}.${payload}`)
-      .digest('base64url');
-
-    const sigBuf = Buffer.from(signature, 'utf8');
-    const expBuf = Buffer.from(expectedSig, 'utf8');
-
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      return null;
-    }
-
-    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as DecodedTokenPayload;
-    if (!decoded || !decoded.email || typeof decoded.email !== 'string') {
-      return null;
-    }
-
-    if (!decoded.exp || typeof decoded.exp !== 'number' || decoded.exp < Date.now()) {
-      return null; // Expired
-    }
-
-    return decoded;
-  } catch {
-    return null;
-  }
-}
-
-function isAllowedOrigin(origin: string): boolean {
-  if (!origin) return false;
-
-  // Production websoul domains
-  if (origin === 'https://www.websoul.tech' || origin === 'https://websoul.tech') {
-    return true;
-  }
-
-  // Websoul Vercel preview and staging deployments only (e.g. websoul.vercel.app, websoul-git-*.vercel.app)
-  if (/^https:\/\/websoul(-[a-z0-9_-]+)?\.vercel\.app$/i.test(origin)) {
-    return true;
-  }
-
-  // Local development
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
-    return true;
-  }
-
-  return false;
-}
 
 function setCorsHeaders(req: VercelRequest, res: VercelResponse): boolean {
   const origin = req.headers.origin || '';

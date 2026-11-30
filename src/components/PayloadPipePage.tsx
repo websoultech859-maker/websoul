@@ -1,47 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import { pathFor, linkClick } from '../lib/links';
+import { Reveal, AnimatedStat } from '../motion';
 
 const BOOKING_URL = 'https://websoul.trafft.com';
 const IMG = '/automations/payloadpipe';
 const heading = { fontFamily: "'Space Grotesk', sans-serif" };
 
-function Reveal({ children, className = '', delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08 }
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(16px)',
-        transition: `opacity 500ms ease ${delay}ms, transform 500ms ease ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
@@ -244,13 +208,13 @@ export function PayloadPipePage({ navigate }: { navigate: (page: any, id?: numbe
       {/* HERO */}
       <section className="pt-24 sm:pt-32 pb-14 sm:pb-20 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-          <button
-            type="button"
-            onClick={() => navigate('automations')}
+          <a
+            href={pathFor('automations')}
+            onClick={linkClick(() => navigate('automations'))}
             className="text-xs sm:text-sm font-mono-tech text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white transition-colors cursor-pointer mb-6"
           >
             ← All automations
-          </button>
+          </a>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <Reveal className="lg:col-span-6">
               <Eyebrow>Product build · Lead routing</Eyebrow>
@@ -295,7 +259,7 @@ export function PayloadPipePage({ navigate }: { navigate: (page: any, id?: numbe
             {keyFacts.map((f) => (
               <div key={f.label} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 p-4 sm:p-5">
                 <dt className="text-xs font-mono-tech uppercase tracking-wider text-[#64748B] dark:text-slate-400">{f.label}</dt>
-                <dd className="mt-1 text-2xl sm:text-3xl font-bold text-[#0B192C] dark:text-white" style={heading}>{f.value}</dd>
+                <dd className="mt-1 text-2xl sm:text-3xl font-bold text-[#0B192C] dark:text-white" style={heading}><AnimatedStat value={f.value} /></dd>
                 <dd className="mt-1 text-xs text-[#64748B] dark:text-slate-500">{f.note}</dd>
               </div>
             ))}
@@ -663,9 +627,10 @@ export function PayloadPipePage({ navigate }: { navigate: (page: any, id?: numbe
                   {f.q === 'Who can see our leads?' ? (
                     <>
                       {' '}
-                      <button type="button" onClick={() => navigate('privacy')} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
+                      <a
+href={pathFor('privacy')} onClick={linkClick(() => navigate('privacy'))} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
                         Read the policy
-                      </button>
+                      </a>
                     </>
                   ) : null}
                 </p>
@@ -701,14 +666,14 @@ export function PayloadPipePage({ navigate }: { navigate: (page: any, id?: numbe
                 >
                   Book a free call →
                 </a>
-                <button
-                  type="button"
-                  onClick={() => navigate('contact')}
+                <a
+                  href={pathFor('contact')}
+                  onClick={linkClick(() => navigate('contact'))}
                   className="inline-flex items-center justify-center rounded-xl border border-white/25 hover:bg-white/10 px-6 py-3.5 font-medium transition-colors cursor-pointer"
                   style={heading}
                 >
                   Send us a message
-                </button>
+                </a>
               </div>
             </div>
           </Reveal>

@@ -1,189 +1,64 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { pathFor, linkClick } from '../../lib/links';
 import { BlogPost } from '../../types/blog';
 import { BlogStorageService, formatBlogAuthor } from '../../services/blogStorage';
 import { trackPageView } from '../../lib/analytics';
+import { applyHead, blogMeta, NOT_FOUND_META } from '../../seo/head';
 
 interface BlogDetailPageProps {
   slug: string;
   onNavigate: (page: string, param?: string | number) => void;
 }
 
+/** The post for `slug` plus its prev/next neighbours among published posts. */
+function deriveView(allBlogs: BlogPost[], slug: string) {
+  const normalized = slug.trim().toLowerCase();
+  const published = allBlogs.filter((b) => b.isPublished);
+  const blog = allBlogs.find((b) => b.slug.toLowerCase() === normalized) || null;
+  if (!blog) return { blog: null, prevPost: null, nextPost: null };
+  const i = published.findIndex((b) => b.id === blog.id);
+  return {
+    blog,
+    prevPost: i > 0 ? published[i - 1] : null,
+    nextPost: i >= 0 && i < published.length - 1 ? published[i + 1] : null,
+  };
+}
+
 export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate }) => {
-  const [blog, setBlog] = useState<BlogPost | null>(null);
-  const [prevPost, setPrevPost] = useState<BlogPost | null>(null);
-  const [nextPost, setNextPost] = useState<BlogPost | null>(null);
-  const [relatedPosts, setRelatedPosts] = useState<BlogPost[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [view, setView] = useState(() => deriveView(BlogStorageService.getCachedBlogs(), slug));
+  // Embedded seeds carry summaries (no body) for other posts; those still need the full fetch.
+  const [isLoading, setIsLoading] = useState(() => !view.blog?.content);
+  const trackedSlug = useRef<string | null>(null);
+  const { blog, prevPost, nextPost } = view;
 
   useEffect(() => {
-    setIsLoading(true);
-    const normalized = slug.trim().toLowerCase();
-
-    BlogStorageService.getAllBlogs().then((allBlogs) => {
-      const allPublished = allBlogs.filter((b) => b.isPublished);
-      const found = allBlogs.find((b) => b.slug.toLowerCase() === normalized) || null;
-      setBlog(found);
-
-      if (found) {
-        const currentIndex = allPublished.findIndex((b) => b.id === found.id);
-        setPrevPost(currentIndex > 0 ? allPublished[currentIndex - 1] : null);
-        setNextPost(
-          currentIndex >= 0 && currentIndex < allPublished.length - 1
-            ? allPublished[currentIndex + 1]
-            : null
-        );
-        setRelatedPosts(
-          allPublished
-            .filter((b) => b.id !== found.id && (b.category === found.category || b.isFeatured))
-            .slice(0, 2)
-        );
-      }
+    const cached = deriveView(BlogStorageService.getCachedBlogs(), slug);
+    setView(cached);
+    setIsLoading(!cached.blog?.content);
+    let cancelled = false;
+    BlogStorageService.getPublishedBlogs().then((allBlogs) => {
+      if (cancelled) return;
+      setView(deriveView(allBlogs, slug));
       setIsLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
-  // Dynamic SEO Injection for Blog Article
+  // Per-article <head>: same blogMeta() the prerenderer bakes into /blog/<slug>.html
   useEffect(() => {
-    if (!blog) return;
-
-    const pageTitle = blog.seoTitle || `${blog.title} | Websoul Blog`;
-    const pageDesc = blog.seoDescription || blog.excerpt;
-    const canonicalUrl = `https://www.websoul.tech/blog/${blog.slug}`;
-    const imageUrl = blog.featuredImage.startsWith('http') ? blog.featuredImage : `https://www.websoul.tech${blog.featuredImage}`;
-
-    document.title = pageTitle;
-
-    // Meta Description
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute('content', pageDesc);
-
-    // Canonical
-    const canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) canonicalLink.setAttribute('href', canonicalUrl);
-
-    // Robots
-    const metaRobots = document.querySelector('meta[name="robots"]');
-    if (metaRobots) {
-      if (blog.isPublished) {
-        metaRobots.setAttribute('content', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-      } else {
-        metaRobots.setAttribute('content', 'noindex, nofollow');
-      }
+    if (!blog) {
+      if (!isLoading) applyHead(NOT_FOUND_META);
+      return;
     }
-
-    // OpenGraph
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', pageTitle);
-
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', pageDesc);
-
-    const ogUrl = document.querySelector('meta[property="og:url"]');
-    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
-
-    const ogImage = document.querySelector('meta[property="og:image"]');
-    if (ogImage) ogImage.setAttribute('content', imageUrl);
-
-    const ogType = document.querySelector('meta[property="og:type"]');
-    if (ogType) ogType.setAttribute('content', 'article');
-
-    // Twitter
-    const twitterTitle = document.querySelector('meta[name="twitter:title"]');
-    if (twitterTitle) twitterTitle.setAttribute('content', pageTitle);
-
-    const twitterDesc = document.querySelector('meta[name="twitter:description"]');
-    if (twitterDesc) twitterDesc.setAttribute('content', pageDesc);
-
-    const twitterUrl = document.querySelector('meta[name="twitter:url"]');
-    if (twitterUrl) twitterUrl.setAttribute('content', canonicalUrl);
-
-    const twitterImage = document.querySelector('meta[name="twitter:image"]');
-    if (twitterImage) twitterImage.setAttribute('content', imageUrl);
-
-    // JSON-LD Article Schema
-    const articleSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      '@id': `${canonicalUrl}#article`,
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': canonicalUrl
-      },
-      headline: blog.title,
-      description: pageDesc,
-      image: [imageUrl],
-      datePublished: blog.publishDate,
-      dateModified: blog.updatedAt || blog.publishDate,
-      author: {
-        '@type': 'Person',
-        name: formatBlogAuthor(blog.author),
-        url: 'https://www.websoul.tech/about'
-      },
-      publisher: {
-        '@type': 'Organization',
-        name: 'Websoul',
-        logo: {
-          '@type': 'ImageObject',
-          url: 'https://www.websoul.tech/websoul_logo/header_logo-removebg-preview.png'
-        }
-      },
-      keywords: [blog.focusKeyword, blog.category, ...(blog.tags || [])].filter(Boolean).join(', ')
-    };
-
-    let scriptTag = document.getElementById('blog-article-jsonld') as HTMLScriptElement | null;
-    if (!scriptTag) {
-      scriptTag = document.createElement('script');
-      scriptTag.id = 'blog-article-jsonld';
-      scriptTag.type = 'application/ld+json';
-      document.head.appendChild(scriptTag);
+    const meta = blogMeta(blog);
+    applyHead(meta);
+    if (trackedSlug.current !== blog.slug) {
+      trackedSlug.current = blog.slug; // the seeded render and the refreshed post are one view
+      trackPageView(meta.canonical, meta.title);
     }
-    scriptTag.textContent = JSON.stringify(articleSchema);
-
-    // JSON-LD Breadcrumb Schema
-    const breadcrumbSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: 'https://www.websoul.tech/'
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'Blog',
-          item: 'https://www.websoul.tech/blog'
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: blog.title,
-          item: canonicalUrl
-        }
-      ]
-    };
-
-    let breadcrumbTag = document.getElementById('blog-breadcrumb-jsonld') as HTMLScriptElement | null;
-    if (!breadcrumbTag) {
-      breadcrumbTag = document.createElement('script');
-      breadcrumbTag.id = 'blog-breadcrumb-jsonld';
-      breadcrumbTag.type = 'application/ld+json';
-      document.head.appendChild(breadcrumbTag);
-    }
-    breadcrumbTag.textContent = JSON.stringify(breadcrumbSchema);
-
-    // Google Analytics 4: Track dynamic blog article pageview
-    trackPageView(canonicalUrl, pageTitle);
-
-    return () => {
-      const aTag = document.getElementById('blog-article-jsonld');
-      if (aTag) aTag.remove();
-      const bTag = document.getElementById('blog-breadcrumb-jsonld');
-      if (bTag) bTag.remove();
-    };
-  }, [blog]);
+  }, [blog, isLoading]);
 
   if (isLoading) {
     return (
@@ -204,12 +79,13 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 max-w-md">
           The blog article you requested does not exist or may have been unpublished.
         </p>
-        <button
-          onClick={() => onNavigate('blog')}
+        <a
+          href={pathFor('blog')}
+          onClick={linkClick(() => onNavigate('blog'))}
           className="px-6 py-3 rounded-xl bg-[#0B192C] dark:bg-blue-600 text-white font-mono-tech font-semibold text-xs sm:text-sm shadow-md hover:bg-[#1E3A8A] cursor-pointer"
         >
           ← Return to All Articles
-        </button>
+        </a>
       </div>
     );
   }
@@ -227,12 +103,13 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
     <article className="pt-24 sm:pt-32 pb-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 bg-white dark:bg-[#0F172A] transition-colors duration-300">
       {/* Top Breadcrumb & Back Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8 text-xs font-mono-tech">
-        <button
-          onClick={() => onNavigate('blog')}
+        <a
+          href={pathFor('blog')}
+          onClick={linkClick(() => onNavigate('blog'))}
           className="inline-flex items-center gap-1.5 text-[#0B192C] dark:text-blue-400 font-semibold hover:underline cursor-pointer"
         >
           ← Back to All Articles
-        </button>
+        </a>
 
         <nav aria-label="Breadcrumb" className="text-slate-400 flex items-center gap-2">
           <span
@@ -286,7 +163,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
         <div className="flex items-center gap-4 py-4 border-y border-slate-200 dark:border-slate-800">
           <div className="w-12 h-12 rounded-full bg-[#0B192C] dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 p-1 flex items-center justify-center shrink-0">
             <img
-              src="/websoul_logo/favicondark.png"
+              src="/websoul_logo/mark.webp"
               alt="Websoul Tech"
               className="w-full h-full object-contain"
             />
@@ -393,7 +270,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
       <div className="mt-10 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/60 flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
         <div className="w-16 h-16 rounded-full bg-[#0B192C] dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 p-1.5 flex items-center justify-center shrink-0">
           <img
-            src="/websoul_logo/favicondark.png"
+            src="/websoul_logo/mark.webp"
             alt="Websoul Tech"
             className="w-full h-full object-contain"
           />

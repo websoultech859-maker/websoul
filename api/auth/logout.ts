@@ -1,12 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { isAllowedOrigin } from '../_lib/auth.js';
 
-function isAllowedOrigin(origin: string): boolean {
-  if (!origin) return false;
-  if (origin === 'https://www.websoul.tech' || origin === 'https://websoul.tech') return true;
-  if (/^https:\/\/websoul(-[a-z0-9_-]+)?\.vercel\.app$/i.test(origin)) return true;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
-  return false;
-}
 
 function setCorsHeaders(req: VercelRequest, res: VercelResponse): boolean {
   const origin = req.headers.origin || '';

@@ -1,649 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
-import emailjs from '@emailjs/browser';
-import { BlogListPage } from './components/blog/BlogListPage';
-import { BlogDetailPage } from './components/blog/BlogDetailPage';
+import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { LatestBlogsSection } from './components/blog/LatestBlogsSection';
-import { AdminLayout } from './components/admin/AdminLayout';
-import { AdminLoginPage } from './components/admin/AdminLoginPage';
-import { AdminDashboardOverview } from './components/admin/AdminDashboardOverview';
-import { AdminBlogList } from './components/admin/AdminBlogList';
-import { AdminBlogForm } from './components/admin/AdminBlogForm';
+// Admin panel is split into its own chunk; public visitors never download it.
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
+const AdminLoginPage = lazy(() => import('./components/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
+const AdminDashboardOverview = lazy(() => import('./components/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview })));
+const AdminBlogList = lazy(() => import('./components/admin/AdminBlogList').then((m) => ({ default: m.AdminBlogList })));
+const AdminBlogForm = lazy(() => import('./components/admin/AdminBlogForm').then((m) => ({ default: m.AdminBlogForm })));
 import { AutomationsPage } from './components/AutomationsPage';
-import { PayloadPipePage } from './components/PayloadPipePage';
-import { HospitalAiPage } from './components/HospitalAiPage';
-import { AiHiringCaseStudyPage } from './components/AiHiringCaseStudyPage';
-import { PrivacyPolicyPage, TermsPage, DataDeletionPage, AccessibilityPage } from './components/LegalPages';
+// Case studies, legal pages and the blog are split into their own chunks (see src/pages.ts).
+import {
+  AiHiringCaseStudyPage,
+  PayloadPipePage,
+  HospitalAiPage,
+  PrivacyPolicyPage,
+  TermsPage,
+  DataDeletionPage,
+  AccessibilityPage,
+  BlogListPage,
+  BlogDetailPage,
+  preloadRoute,
+} from './pages';
 import { trackPageView } from './lib/analytics';
+import { Reveal, DrawLine, Magnetic, Marquee, withViewTransition, endInitialLoad } from './motion';
+import { pathFor, linkClick } from './lib/links';
+export { Reveal };
+import { applyHead } from './seo/head';
+import { ABOUT_HIGHLIGHTS, CODE_SNIPPETS, FAQS, FILTER_CATEGORIES, PROCESS_STEPS, PROJECTS, SERVICES, TECH_BRAND, TECH_STACK, type Page, type ServiceItem } from './data/site';
+import { pageMeta, resolveRoute, ADMIN_PAGES, type Route } from './routes';
 
-// ==========================================
-// 1. TYPES & INTERFACES
-// ==========================================
-export type Page =
-  | 'home'
-  | 'work'
-  | 'project'
-  | 'services'
-  | 'about'
-  | 'contact'
-  | '404'
-  | 'blog'
-  | 'blog-detail'
-  | 'admin-login'
-  | 'admin'
-  | 'admin-blogs'
-  | 'admin-blog-new'
-  | 'admin-blog-edit'
-  | 'automations'
-  | 'ai-hiring-agent'
-  | 'payloadpipe'
-  | 'hospital-ai'
-  | 'privacy'
-  | 'terms'
-  | 'data-deletion'
-  | 'accessibility';
-
-
-export interface Project {
-  id: number;
-  title: string;
-  tagline: string;
-  result: string;
-  category: 'Web App' | 'E-commerce' | 'Landing Page' | 'Web Design';
-  tags: string[];
-  image: string;
-  liveUrl?: string;
-  challenge: string;
-  solution: string;
-}
-
-export interface TechStackItem {
-  name: string;
-  textColorClass: string;
-  icon: React.ReactNode;
-}
-
-export interface ServiceItem {
-  id: string;
-  title: string;
-  description: string;
-  items: string[];
-  icon: 'monitor' | 'document' | 'grid' | 'radial' | 'arrows' | 'brain' | 'bot';
-}
-
-export interface ProcessStep {
-  number: string;
-  title: string;
-  description: string;
-}
-
-export interface CodeSnippet {
-  filename: string;
-  lines: { text: string; type: 'keyword' | 'string' | 'comment' | 'normal' }[][];
-}
-
-// ==========================================
-// 2. SITE DATA
-// ==========================================
-export const PROJECTS: Project[] = [
-  {
-    id: 1,
-    title: "Fulfillment Ink",
-    tagline: "Seamless order fulfillment & logistics management platform",
-    result: "Unified fulfillment dashboard: rate estimates, order tracking and customer accounts",
-    category: "Web App",
-    tags: ["React", "Node.js", "Tailwind CSS", "Logistics API"],
-    image: "/projects/fulfillemnt.jpg",
-    liveUrl: "https://www.fulfillment.ink/",
-    challenge: "Fulfillment logistics required a single unified operator platform to manage ground transit, rate calculations, and order tracking from start to finish.",
-    solution: "Designed and built an enterprise fulfillment dashboard with instant custom rate estimates, real-time node tracking, and seamless customer account management."
-  },
-  {
-    id: 2,
-    title: "Family Dashboard",
-    tagline: "Interactive family routine & chore tracking web app",
-    result: "Routines, chores and habit tracking for the whole family",
-    category: "Web App",
-    tags: ["React", "TypeScript", "Tailwind CSS", "PWA"],
-    image: "/projects/familyimg.webp",
-    liveUrl: "https://family-dashboard-mu-ten.vercel.app/",
-    challenge: "Managing morning and evening family routines, chore tracking, and daily habit reminders across multiple family members was fragmented and hard to track.",
-    solution: "Created a colorful, intuitive web application allowing family members to set morning/evening routines, check off daily habits, track points, and sync family progress in real time."
-  },
-  {
-    id: 3,
-    title: "Leo's Steam Wash",
-    tagline: "Premium eco-friendly steam car detailing in Edinburgh",
-    result: "Premium detailing site with tiered pricing and online booking",
-    category: "Landing Page",
-    tags: ["React", "Tailwind CSS", "Booking API", "Web Design"],
-    image: "/projects/Leoimg.webp",
-    liveUrl: "https://www.leosteamwash.com/",
-    challenge: "Premium steam auto detailing service in Edinburgh needed a high-end luxury digital storefront to showcase eco-friendly steam technology and convert vehicle owners.",
-    solution: "Crafted an elegant dark-theme website featuring interactive tier pricing (Gold, Silver, Platinum), service area highlights, steam technology benefits, and instant online booking."
-  },
-  {
-    id: 4,
-    title: "Hunting Blogs",
-    tagline: "High-performance technical blog & content platform",
-    result: "Fast, SEO-ready blog and content platform",
-    category: "Web App",
-    tags: ["Next.js", "React", "Tailwind CSS"],
-    image: "/projects/huntingimg.webp",
-    challenge: "Needed a fast, clean blogging engine built with modern React & Next.js to share development tutorials and articles with optimal readability and SEO.",
-    solution: "Engineered a dynamic, light-weight blog with Next.js, featuring optimized content rendering, search capabilities, responsive typography, and fast page load times."
-  },
-  {
-    id: 5,
-    title: "MotosVin Report",
-    tagline: "Comprehensive vehicle history & VIN report service",
-    result: "Automated VIN lookups with tiered report packages",
-    category: "Web App",
-    tags: ["React", "TypeScript", "Automotive API"],
-    image: "/projects/motosimg.webp",
-    challenge: "Car buyers and automotive enthusiasts needed a fast, reliable way to access official title history, accident records, and theft data from reputable vehicle information sources.",
-    solution: "Engineered a clean vehicle history portal featuring automated VIN lookup, tiered pricing packages, and instant downloadable report generation."
-  },
-  {
-    id: 6,
-    title: "Unilet Advisor",
-    tagline: "Student rental review & property recommendation portal",
-    result: "Student housing reviews with property search",
-    category: "Web Design",
-    tags: ["React", "Next.js", "Tailwind CSS"],
-    image: "/projects/uniletimg.webp",
-    challenge: "Students needed a trustworthy platform to share rental experiences, rate student accommodation, and find top-rated housing options near universities.",
-    solution: "Built a community-driven student housing review website featuring property search, verified rating systems, and interactive landlord review submissions."
-  }
-];
-
-export const TECH_STACK: TechStackItem[] = [
-  {
-    name: "Next.js",
-    textColorClass: "text-[#0B192C] dark:text-slate-100",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path fillRule="evenodd" clipRule="evenodd" d="M12 24C18.6274 24 24 18.6274 24 12C24 5.37258 18.6274 0 12 0C5.37258 0 0 5.37258 0 12C0 18.6274 5.37258 24 12 24ZM14.536 7.5H16.25V16.5H14.536V10.223L8.85 16.5H7.5V7.5H9.214V13.777L14.536 7.5Z" className="fill-[#0B192C] dark:fill-white" />
-      </svg>
-    )
-  },
-  {
-    name: "React",
-    textColorClass: "text-[#0284C7] dark:text-[#61DAFB]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="-11.5 -10.23174 23 20.46348" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="0" cy="0" r="2.05" fill="#61DAFB" />
-        <g stroke="#61DAFB" strokeWidth="1" fill="none">
-          <ellipse rx="11" ry="4.2" />
-          <ellipse rx="11" ry="4.2" transform="rotate(60)" />
-          <ellipse rx="11" ry="4.2" transform="rotate(120)" />
-        </g>
-      </svg>
-    )
-  },
-  {
-    name: "TypeScript",
-    textColorClass: "text-[#1D4ED8] dark:text-[#60A5FA]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0 rounded-xs" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="24" height="24" rx="3" fill="#3178C6" />
-        <path d="M11.5 16.2H10.1V10H8.3V8.8H13.3V10H11.5V16.2ZM14.4 16.2V15.1C14.7 15.6 15.3 16.3 16.5 16.3C17.7 16.3 18.4 15.5 18.4 14.5C18.4 13.3 17.5 12.8 16.5 12.4L16 12.2C15.4 12 15.1 11.7 15.1 11.2C15.1 10.7 15.6 10.3 16.3 10.3C17 10.3 17.5 10.6 17.7 11.1L18.7 10.5C18.3 9.7 17.5 9.1 16.3 9.1C15 9.1 13.9 10 13.9 11.3C13.9 12.6 14.7 13.1 15.7 13.5L16.2 13.7C16.8 13.9 17.2 14.2 17.2 14.7C17.2 15.3 16.6 15.7 15.7 15.7C14.9 15.7 14.3 15.1 14.1 14.6L13.1 15.2C13.4 16.1 14.3 16.7 15.7 16.7" fill="white" />
-      </svg>
-    )
-  },
-  {
-    name: "Tailwind",
-    textColorClass: "text-[#0284C7] dark:text-[#38BDF8]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12.001 4.8c-3.2 0-5.2 1.6-6 4.8 1.2-1.6 2.6-2.2 4.2-1.8.913.228 1.565.89 2.288 1.624C13.666 10.618 15.027 12 18.001 12c3.2 0 5.2-1.6 6-4.8-1.2 1.6-2.6 2.2-4.2 1.8-.913-.228-1.565-.89-2.288-1.624C16.336 6.182 14.975 4.8 12.001 4.8zm-6 7.2c-3.2 0-5.2 1.6-6 4.8 1.2-1.6 2.6-2.2 4.2-1.8.913.228 1.565.89 2.288 1.624C7.666 17.818 9.027 19.2 12.001 19.2c3.2 0 5.2-1.6 6-4.8-1.2 1.6-2.6 2.2-4.2 1.8-.913-.228-1.565-.89-2.288-1.624C10.336 13.382 8.975 12 6.001 12z" fill="#06B6D4" />
-      </svg>
-    )
-  },
-  {
-    name: "Node.js",
-    textColorClass: "text-[#16A34A] dark:text-[#5FA04E]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 2L2.5 7.5v9L12 22l9.5-5.5v-9L12 2zm7.5 13.62L12 19.96l-7.5-4.34V8.38L12 4.04l7.5 4.34v7.24z" fill="#5FA04E" />
-        <path d="M12 7.5L6.5 10.68v4.64L12 18.5l5.5-3.18v-4.64L12 7.5z" fill="#5FA04E" opacity="0.4" />
-      </svg>
-    )
-  },
-  {
-    name: "Django",
-    textColorClass: "text-[#0C4B33] dark:text-[#44B78B]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M11.146 0h3.136v15.908c-.624.116-1.18.172-1.668.172-3.138 0-4.49-1.396-4.49-4.394 0-3.08 1.547-4.66 4.093-4.66.442 0 .807.05 1.077.155V3.344a4.42 4.42 0 00-1.27-.173c-4.436 0-7.397 2.65-7.397 8.528 0 5.626 2.768 8.444 7.644 8.444 1.132 0 2.29-.16 3.013-.414l.43 3.877c-.883.33-2.317.51-3.666.51-7.228 0-11.458-4.04-11.458-12.388C.59 3.528 4.79.006 11.146 0zm9.718 7.18v8.9c0 2.016-.36 3.376-1.16 4.382-.746.938-1.878 1.417-3.37 1.417a5.556 5.556 0 01-1.352-.162l.525-3.616c.304.08.552.11.855.11.774 0 1.298-.248 1.63-.773.303-.5.442-1.352.442-2.733V7.18h2.43zM19.375.056h2.72v4.037h-2.72V.056z" className="fill-[#0C4B33] dark:fill-[#44B78B]" />
-      </svg>
-    )
-  },
-  {
-    name: "Angular",
-    textColorClass: "text-[#DD0031] dark:text-[#FF5277]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="m12 2 8.7 3.1-1.3 11.4L12 21l-7.4-4.5L3.3 5.1 12 2Z" fill="#DD0031" />
-        <path d="m12 4.7-5.1 11h1.9l1-2.5h4.4l1 2.5h1.9L12 4.7Zm0 3.8 1.5 3.2h-3l1.5-3.2Z" fill="white" />
-      </svg>
-    )
-  },
-  {
-    name: "PostgreSQL",
-    textColorClass: "text-[#2563EB] dark:text-[#60A5FA]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.5c-2.49 0-4.5-2.01-4.5-4.5S10.51 7.5 13 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5z" fill="#336791" />
-      </svg>
-    )
-  },
-  {
-    name: "MongoDB",
-    textColorClass: "text-[#16A34A] dark:text-[#47A248]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 1.5c-.3 0-.5.2-.6.5C9.6 7.2 5 10.3 5 15c0 3.9 3.1 7 7 7s7-3.1 7-7c0-4.7-4.6-7.8-6.4-13-.1-.3-.3-.5-.6-.5zm0 3.2c1.8 3.8 5 6.6 5 10.3 0 2.8-2.2 5-5 5v-15.3z" fill="#47A248" />
-      </svg>
-    )
-  },
-  {
-    name: "Firebase",
-    textColorClass: "text-[#D97706] dark:text-[#FFCA28]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3.89 15.672L6.16 3.428c.067-.36.544-.454.747-.156l2.973 4.364L3.89 15.672z" fill="#FFA000" />
-        <path d="M13.435 8.784l-2.457-4.664a.434.434 0 00-.776 0L3.84 15.68l9.595-6.896z" fill="#F57C00" />
-        <path d="M20.16 15.672l-2.585-13.43c-.073-.38-.58-.456-.757-.113l-3.383 6.643 6.725 6.9z" fill="#FFCA28" />
-        <path d="M3.84 15.68l7.632 4.4a1.87 1.87 0 001.888 0l7.632-4.4-8.576 5.07a.936.936 0 01-.952 0L3.84 15.68z" fill="#FFCA28" />
-      </svg>
-    )
-  },
-  {
-    name: "Supabase",
-    textColorClass: "text-[#16A34A] dark:text-[#4ADE80]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M13.4 2.8 4.1 13.5c-.8.9-.2 2.3 1 2.3h6.1l-.6 5.4c-.2 1.4 1.6 2 2.3.8l7-11.1c.6-1-.1-2.2-1.2-2.2h-5.4l1.4-4.5c.4-1.3-.5-2.3-1.3-1.4Z" fill="#3ECF8E" />
-      </svg>
-    )
-  },
-  {
-    name: "Stripe",
-    textColorClass: "text-[#4F46E5] dark:text-[#818CF8]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C17.712.748 15.223.23 12.607.23 6.945.23 3.02 3.195 3.02 8.01c0 7.377 10.158 6.208 10.158 9.388 0 1.054-.925 1.547-2.28 1.547-2.613 0-5.385-1.163-7.25-2.164l-.946 5.602c1.942.923 4.887 1.488 7.77 1.488 5.864 0 9.948-2.868 9.948-7.854 0-7.85-10.444-6.529-10.444-9.367Z" fill="#635BFF" />
-      </svg>
-    )
-  },
-  {
-    name: "Docker",
-    textColorClass: "text-[#2496ED] dark:text-[#5BB7FF]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M2 13.5c.5-2.1 1.8-3.2 3.8-3.2h.7V8.5h3v1.8h1.2V8.5h3v1.8h1.2V8.5h3v1.8h.9c1.2 0 2.1.4 2.9 1.2-.7.4-1.3.9-1.7 1.6-.5-.3-1-.5-1.7-.5H5.8c-.7 0-1.3.3-1.8.9H2Z" fill="#2496ED" />
-        <path d="M3 15.2h17.8c-.8 3.8-3.5 5.8-8.1 5.8-4.8 0-8-2-9.7-5.8Z" fill="#2496ED" />
-      </svg>
-    )
-  },
-  {
-    name: "Vercel",
-    textColorClass: "text-[#0B192C] dark:text-slate-100",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 1L24 22H0L12 1Z" className="fill-[#0B192C] dark:fill-white" />
-      </svg>
-    )
-  },
-  {
-    name: "Sanity",
-    textColorClass: "text-[#DC2626] dark:text-[#F87171]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16.64 3.75H7.36C5.36 3.75 3.75 5.36 3.75 7.36V16.64C3.75 18.64 5.36 20.25 7.36 20.25H16.64C18.64 20.25 20.25 18.64 20.25 16.64V7.36C20.25 5.36 18.64 3.75 16.64 3.75ZM15.8 8.8L12.4 12.2L15.8 15.6H13.4L11.2 13.4L9 15.6H6.6L10 12.2L6.6 8.8H9L11.2 11L13.4 8.8H15.8Z" fill="#F03E2F" />
-      </svg>
-    )
-  },
-  {
-    name: "n8n",
-    textColorClass: "text-[#EA4B71] dark:text-[#FF7898]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M7 4h4v4H7V4Zm6 6h4v4h-4v-4ZM3 16h4v4H3v-4Zm14 0h4v4h-4v-4Z" fill="#EA4B71" />
-        <path d="M11 6h2v6h-2V6Zm-4 6h6v2H7v-2Zm10 0h2v4h-2v-4Zm-10 2h2v2H7v-2Z" fill="#EA4B71" />
-      </svg>
-    )
-  },
-  {
-    name: "Make",
-    textColorClass: "text-[#6D28D9] dark:text-[#A78BFA]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3 6h4.2l2.1 6L11.4 6h3.2l2.1 6L18.8 6H21l-3.2 12h-3.1l-1.7-5.8L11.3 18H8.1L3 6Z" fill="#6D28D9" />
-      </svg>
-    )
-  },
-  {
-    name: "Relay",
-    textColorClass: "text-[#111827] dark:text-white",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 5h7a5 5 0 0 1 0 10H8v4H4V5Zm4 4v2h3a1 1 0 1 0 0-2H8Z" fill="#111827" className="dark:fill-white" />
-        <path d="M15 9h5v4h-5V9Z" fill="#F97316" />
-      </svg>
-    )
-  },
-  {
-    name: "Zapier",
-    textColorClass: "text-[#FF4A00] dark:text-[#FF7A45]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M11 2h2v7.1l5.02-5.02 1.4 1.42L14.4 10.5h7.1v2h-7.1l5.02 5-1.4 1.42L13 13.9V21h-2v-7.1l-5.02 5.02-1.4-1.42 5.02-5H2v-2h7.6L4.58 5.5l1.4-1.42L11 9.1V2Z" fill="#FF4A00" />
-      </svg>
-    )
-  },
-  {
-    name: "Pipedream",
-    textColorClass: "text-[#7C3AED] dark:text-[#A78BFA]",
-    icon: (
-      <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm7-7h2v10h-2V7Zm2 3h1v4h-1v-4Zm-3 0h2v4h-2v-4Z" fill="#7C3AED" />
-      </svg>
-    )
-  }
-];
-
-export const SERVICES: ServiceItem[] = [
-  {
-    id: "ai-automation",
-    title: "AI Automation",
-    description: "End-to-end workflow automation powered by AI. We eliminate repetitive manual tasks, connect your tools, and build intelligent pipelines that operate 24/7 without human intervention.",
-    items: [
-      "Workflow & process automation",
-      "AI-powered data pipelines",
-      "API & tool integrations",
-      "Auto-reporting & scheduling"
-    ],
-    icon: "brain"
-  },
-  {
-    id: "ai-chatbots",
-    title: "AI Chatbots & Agentic AI",
-    description: "Custom AI agents and intelligent chatbots that do more than answer questions — they take action. From customer support to autonomous multi-step task execution.",
-    items: [
-      "Custom LLM-powered chatbots",
-      "Agentic AI with tool use",
-      "RAG & knowledge-base bots",
-      "Multi-agent orchestration"
-    ],
-    icon: "bot"
-  },
-  {
-    id: "web-design",
-    title: "Website Design & Development",
-    description: "Custom UI/UX design and engineering built from scratch. Blazing speed, flawless mobile responsiveness, and pixel-perfect design system implementation.",
-    items: [
-      "Custom UI/UX design",
-      "Figma to code pixel-perfect",
-      "Mobile-first responsive",
-      "CMS integration"
-    ],
-    icon: "monitor"
-  },
-  {
-    id: "ecommerce",
-    title: "E-commerce Solutions",
-    description: "High-converting online stores built with modern headless architectures. Seamless checkout flows, custom subscriptions, and sub-second catalog navigation.",
-    items: [
-      "Custom Next.js",
-      "Stripe & payment integration",
-      "Inventory management",
-      "Subscription flows"
-    ],
-    icon: "document"
-  },
-  {
-    id: "webapp",
-    title: "Web App Development",
-    description: "Scalable full-stack SaaS applications, internal business tools, and client portals built with clean code and robust APIs.",
-    items: [
-      "React/Next.js/Node.js/Django",
-      "Database design & APIs",
-      "Auth & user management",
-      "Deployment & DevOps"
-    ],
-    icon: "grid"
-  },
-  {
-    id: "maintenance",
-    title: "Maintenance & Support",
-    description: "Keep your digital products and systems secure, updated, and reliable. Dedicated monthly maintenance, security patches, and priority hotfixes.",
-    items: [
-      "Monthly content updates",
-      "Security monitoring",
-      "Uptime monitoring",
-      "Priority support"
-    ],
-    icon: "arrows"
-  }
-];
-
-export const PROCESS_STEPS: ProcessStep[] = [
-  {
-    number: "01",
-    title: "Discover",
-    description: "Deep-dive into your goals, users, workflows, and competitive landscape."
-  },
-  {
-    number: "02",
-    title: "Design",
-    description: "Wireframes, system maps, and high-fidelity Figma prototypes shaped by your goals."
-  },
-  {
-    number: "03",
-    title: "Build",
-    description: "Clean, performant websites, apps, automations, and integrations tested for real-world use."
-  },
-  {
-    number: "04",
-    title: "Launch",
-    description: "Staged rollout with testing, monitoring, and a clear path to launch safely."
-  },
-  {
-    number: "05",
-    title: "Grow",
-    description: "Analytics, optimization, automation improvements, and ongoing support after launch."
-  }
-];
-
-export const FILTER_CATEGORIES = ['All', 'Web Design', 'Web App', 'Landing Page'];
-
-export const CODE_SNIPPETS: CodeSnippet[] = [
-  {
-    filename: "live-metrics.ts",
-    lines: [
-      [
-        { text: "// Real-time metric streaming hook", type: "comment" }
-      ],
-      [
-        { text: "export ", type: "keyword" },
-        { text: "async ", type: "keyword" },
-        { text: "function ", type: "keyword" },
-        { text: "streamMetrics(id: ", type: "normal" },
-        { text: "string", type: "keyword" },
-        { text: ") {", type: "normal" }
-      ],
-      [
-        { text: "  const ", type: "keyword" },
-        { text: "socket = ", type: "normal" },
-        { text: "await ", type: "keyword" },
-        { text: "connectSocket(", type: "normal" },
-        { text: '"wss://api.example.com"', type: "string" },
-        { text: ");", type: "normal" }
-      ],
-      [
-        { text: "  const ", type: "keyword" },
-        { text: "metrics = ", type: "normal" },
-        { text: "await ", type: "keyword" },
-        { text: "socket.subscribe(", type: "normal" },
-        { text: '`dash:${id}`', type: "string" },
-        { text: ");", type: "normal" }
-      ],
-      [
-        { text: "  return ", type: "keyword" },
-        { text: "{ fps: ", type: "normal" },
-        { text: "60", type: "string" },
-        { text: ", latency: ", type: "normal" },
-        { text: '"12ms"', type: "string" },
-        { text: ", activeUsers: ", type: "normal" },
-        { text: "50420", type: "string" },
-        { text: " };", type: "normal" }
-      ],
-      [
-        { text: "}", type: "normal" }
-      ]
-    ]
-  },
-  {
-    filename: "storefront-cart.ts",
-    lines: [
-      [
-        { text: "// Headless cart & checkout pipeline", type: "comment" }
-      ],
-      [
-        { text: "export ", type: "keyword" },
-        { text: "async ", type: "keyword" },
-        { text: "function ", type: "keyword" },
-        { text: "checkoutCart(cartId: ", type: "normal" },
-        { text: "string", type: "keyword" },
-        { text: ") {", type: "normal" }
-      ],
-      [
-        { text: "  const ", type: "keyword" },
-        { text: "cart = ", type: "normal" },
-        { text: "await ", type: "keyword" },
-        { text: "SanityClient.fetchCart(cartId);", type: "normal" }
-      ],
-      [
-        { text: "  const ", type: "keyword" },
-        { text: "session = ", type: "normal" },
-        { text: "await ", type: "keyword" },
-        { text: "Stripe.checkout.create({", type: "normal" }
-      ],
-      [
-        { text: "    items: cart.items, mode: ", type: "normal" },
-        { text: '"subscription"', type: "string" }
-      ],
-      [
-        { text: "  });", type: "normal" }
-      ],
-      [
-        { text: "  return ", type: "keyword" },
-        { text: "session.url;", type: "normal" }
-      ],
-      [
-        { text: "}", type: "normal" }
-      ]
-    ]
-  },
-  {
-    filename: "lead-capture.ts",
-    lines: [
-      [
-        { text: "// SEO Structured Schema Generator", type: "comment" }
-      ],
-      [
-        { text: "export ", type: "keyword" },
-        { text: "function ", type: "keyword" },
-        { text: "generateSchema(firmData: ", type: "normal" },
-        { text: "LawFirm", type: "keyword" },
-        { text: ") {", type: "normal" }
-      ],
-      [
-        { text: "  const ", type: "keyword" },
-        { text: "schema = {", type: "normal" }
-      ],
-      [
-        { text: "    ", type: "normal" },
-        { text: '"@type"', type: "string" },
-        { text: ": ", type: "normal" },
-        { text: '"LegalService"', type: "string" },
-        { text: ",", type: "normal" }
-      ],
-      [
-        { text: "    name: firmData.name, vitals: ", type: "normal" },
-        { text: '"Sub-1s LCP"', type: "string" }
-      ],
-      [
-        { text: "  };", type: "normal" }
-      ],
-      [
-        { text: "  return ", type: "keyword" },
-        { text: "JSON.stringify(schema);", type: "normal" }
-      ],
-      [
-        { text: "}", type: "normal" }
-      ]
-    ]
-  }
-];
-
-// ==========================================
 // 3. SCROLL REVEAL SYSTEM
 // ==========================================
-export function useScrollReveal(threshold = 0.05) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold }
-    );
-
-    observer.observe(node);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [threshold]);
-
-  return { ref, visible };
-}
-
-export function Reveal({
-  children,
-  delay = 0,
-  className = '',
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  const { ref, visible } = useScrollReveal(0.05);
-
-  return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(24px)',
-        transition: `opacity 0.6s ease ${delay}ms, transform 0.6s ease ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
+// Scroll reveal, count-up, magnetic and marquee primitives live in src/motion.
 
 // ==========================================
 // 4. REUSABLE BUTTON & TOGGLE COMPONENTS
@@ -681,49 +68,49 @@ export function ThemeToggle({
   );
 }
 
-export function ButtonPrimary({
-  children,
-  onClick,
-  className = '',
-  type = 'button',
-}: {
+type ButtonProps = {
   children: React.ReactNode;
   onClick?: () => void;
+  /** When set, renders a real link (crawlable, Ctrl/Cmd-click opens a new tab). */
+  href?: string;
   className?: string;
   type?: 'button' | 'submit' | 'reset';
-}) {
+};
+
+function ActionButton({ children, onClick, href, className = '', type = 'button', base }: ButtonProps & { base: string }) {
+  // <button> shrink-wraps as flex; an <a> would stretch, so links get w-fit unless told otherwise.
+  const width = href && !/(^|\s)w-full(\s|$)/.test(className) ? 'w-fit' : '';
+  const cls = `${base} ${width} flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-medium text-sm cursor-pointer transition-[background-color,border-color,box-shadow,transform,color] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${className}`;
+  const style = { fontFamily: "'Space Grotesk', sans-serif" };
+  if (href) {
+    return (
+      <a href={href} onClick={onClick ? linkClick(onClick) : undefined} className={cls} style={style}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      className={`px-6 py-3 rounded-lg font-medium text-sm text-white bg-[#0B192C] dark:bg-blue-600 hover:bg-[#1E3A8A] dark:hover:bg-blue-500 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-sm hover:shadow-md ${className}`}
-      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-    >
+    <button type={type} onClick={onClick} className={cls} style={style}>
       {children}
     </button>
   );
 }
 
-export function ButtonSecondary({
-  children,
-  onClick,
-  className = '',
-  type = 'button',
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  className?: string;
-  type?: 'button' | 'submit' | 'reset';
-}) {
+export function ButtonPrimary(props: ButtonProps) {
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      className={`px-6 py-3 rounded-lg font-medium text-sm text-[#0B192C] dark:text-slate-100 bg-white dark:bg-slate-800 border border-[#0B192C]/20 dark:border-slate-700 hover:border-[#0B192C] dark:hover:border-slate-500 hover:bg-[#0B192C]/5 dark:hover:bg-slate-700/80 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${className}`}
-      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-    >
-      {children}
-    </button>
+    <ActionButton
+      {...props}
+      base="text-white bg-[#0B192C] dark:bg-blue-600 hover:bg-[#1E3A8A] dark:hover:bg-blue-500 shadow-sm hover:shadow-md"
+    />
+  );
+}
+
+export function ButtonSecondary(props: ButtonProps) {
+  return (
+    <ActionButton
+      {...props}
+      base="text-[#0B192C] dark:text-slate-100 bg-white dark:bg-slate-800 border border-[#0B192C]/20 dark:border-slate-700 hover:border-[#0B192C] dark:hover:border-slate-500 hover:bg-[#0B192C]/5 dark:hover:bg-slate-700/80"
+    />
   );
 }
 
@@ -805,72 +192,44 @@ function ServiceIcon({ type }: { type: ServiceItem['icon'] }) {
 // ==========================================
 // LOGO COMPONENTS WITH WEBSOUL TECH BRANDING
 // ==========================================
-export function HeaderLogo({ darkMode }: { darkMode?: boolean }) {
-  const logoSrc = darkMode
-    ? '/websoul_logo/dark_mode/header_logo.png'
-    : '/websoul_logo/header_logo-removebg-preview.png';
+// Both theme variants are rendered and toggled with CSS, so the right logo shows on the very
+// first paint (including prerendered HTML) without waiting for React to read the theme.
+const LOGOS = {
+  header: {
+    light: { src: '/websoul_logo/header-light.webp', w: 480, h: 96 },
+    dark: { src: '/websoul_logo/header-dark.webp', w: 480, h: 100 },
+  },
+  footer: {
+    light: { src: '/websoul_logo/footer-light.webp', w: 284, h: 207 },
+    dark: { src: '/websoul_logo/footer-dark.webp', w: 360, h: 258 },
+  },
+} as const;
 
+function ThemedLogo({ kind, className, eager }: { kind: keyof typeof LOGOS; className: string; eager?: boolean }) {
+  const { light, dark } = LOGOS[kind];
+  const common = { alt: 'Websoul', decoding: 'async' as const, loading: eager ? ('eager' as const) : ('lazy' as const) };
   return (
-    <div className="flex items-center shrink-0 bg-transparent shadow-none rounded-none border-0 p-0">
-      <img
-        src={logoSrc}
-        alt="Websoul Tech Logo"
-        className="h-6 sm:h-7 md:h-8 w-auto max-w-[170px] sm:max-w-[200px] object-contain drop-shadow-none"
-        style={{ boxShadow: 'none', filter: 'none' }}
-      />
+    <div className="flex items-center shrink-0">
+      <img {...common} src={light.src} width={light.w} height={light.h} className={`${className} w-auto object-contain dark:hidden`} />
+      <img {...common} src={dark.src} width={dark.w} height={dark.h} className={`${className} w-auto object-contain hidden dark:block`} />
     </div>
   );
 }
 
-export function MobileHeaderLogo({ darkMode }: { darkMode?: boolean }) {
-  const logoSrc = darkMode
-    ? '/websoul_logo/dark_mode/header_logo.png'
-    : '/websoul_logo/header_logo-removebg-preview.png';
-
-  return (
-    <div className="flex items-center shrink-0 bg-transparent shadow-none rounded-none border-0 p-0">
-      <img
-        src={logoSrc}
-        alt="Websoul Tech Logo"
-        className="h-7 w-auto max-w-[180px] object-contain drop-shadow-none"
-        style={{ boxShadow: 'none', filter: 'none' }}
-      />
-    </div>
-  );
+export function HeaderLogo(_: { darkMode?: boolean }) {
+  return <ThemedLogo kind="header" eager className="h-6 sm:h-7 md:h-8 max-w-[170px] sm:max-w-[200px]" />;
 }
 
-export function FooterLogo({ darkMode }: { darkMode?: boolean }) {
-  const logoSrc = darkMode
-    ? '/websoul_logo/dark_mode/footer_logo.png'
-    : '/websoul_logo/footer_logo-removebg-preview.png';
-
-  return (
-    <div className="flex items-center shrink-0 bg-transparent shadow-none rounded-none border-0 p-0">
-      <img
-        src={logoSrc}
-        alt="Websoul Tech Logo"
-        className="h-9 sm:h-10 md:h-12 w-auto max-w-[220px] sm:max-w-[260px] object-contain drop-shadow-none"
-        style={{ boxShadow: 'none', filter: 'none' }}
-      />
-    </div>
-  );
+export function MobileHeaderLogo(_: { darkMode?: boolean }) {
+  return <ThemedLogo kind="header" eager className="h-7 max-w-[180px]" />;
 }
 
-export function IntroLogo({ darkMode }: { darkMode?: boolean }) {
-  const logoSrc = darkMode
-    ? '/websoul_logo/dark_mode/header_logo.png'
-    : '/websoul_logo/header_logo-removebg-preview.png';
+export function FooterLogo(_: { darkMode?: boolean }) {
+  return <ThemedLogo kind="footer" className="h-9 sm:h-10 md:h-12 max-w-[220px] sm:max-w-[260px]" />;
+}
 
-  return (
-    <div className="flex items-center shrink-0 bg-transparent shadow-none rounded-none border-0 p-0">
-      <img
-        src={logoSrc}
-        alt="Websoul Tech Logo"
-        className="h-12 sm:h-16 md:h-20 w-auto max-w-[420px] object-contain drop-shadow-none"
-        style={{ boxShadow: 'none', filter: 'none' }}
-      />
-    </div>
-  );
+export function IntroLogo(_: { darkMode?: boolean }) {
+  return <ThemedLogo kind="header" eager className="h-12 sm:h-16 md:h-20 max-w-[420px]" />;
 }
 
 // ==========================================
@@ -892,12 +251,24 @@ export function Nav({
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const servicesRef = useRef<HTMLDivElement | null>(null);
+  // Hover intent: a short grace period so a slightly diagonal exit doesn't snap the menu shut.
+  const closeTimer = useRef<number | undefined>(undefined);
+  const openServices = () => {
+    window.clearTimeout(closeTimer.current);
+    setServicesOpen(true);
+  };
+  const closeServicesSoon = () => {
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setServicesOpen(false), 120);
+  };
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -966,18 +337,19 @@ export function Nav({
       >
         <div className="max-w-7xl w-full mx-auto flex items-center">
           {/* Header Logo */}
-          <button
-            onClick={() => {
+          <a
+            href={pathFor('home')}
+            onClick={linkClick(() => {
               setMobileMenuOpen(false);
               navigate('home');
-            }}
+            })}
             className="flex items-center gap-3 cursor-pointer group text-left shrink-0"
             aria-label="Websoul Tech Home"
           >
             <div className="h-8 sm:h-9 px-2.5 sm:px-3 py-1 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 rounded-xl flex items-center shadow-sm border border-slate-200 dark:border-slate-700 transition-all duration-200 group-hover:scale-105 group-hover:shadow-[0_4px_20px_rgba(11,25,44,0.1)]">
               <HeaderLogo darkMode={darkMode} />
             </div>
-          </button>
+          </a>
 
           {/* Desktop Links — centered between logo and CTA */}
           <nav className="hidden md:flex flex-1 items-center justify-center gap-3 lg:gap-5 xl:gap-6">
@@ -985,13 +357,14 @@ export function Nav({
             {navLinks.slice(0, 1).map((link) => {
               const isActive = currentPage === link.page;
               return (
-                <button
+                <a
+                  href={pathFor(link.page)}
                   key={link.page}
-                  onClick={() => navigate(link.page)}
+                  onClick={linkClick(() => navigate(link.page))}
                   className={navLinkClass(isActive)}
                 >
                   {link.label}
-                </button>
+                </a>
               );
             })}
 
@@ -999,23 +372,32 @@ export function Nav({
             <div
               ref={servicesRef}
               className="relative flex items-center"
-              onMouseEnter={() => setServicesOpen(true)}
-              onMouseLeave={() => setServicesOpen(false)}
+              onMouseEnter={openServices}
+              onMouseLeave={closeServicesSoon}
+              onFocus={openServices}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setServicesOpen(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setServicesOpen(false);
+              }}
             >
-              <button
-                onClick={() => navigate('services')}
+              <a
+                href={pathFor('services')}
+                onClick={linkClick(() => navigate('services'))}
                 className={navLinkClass(currentPage === 'services')}
               >
                 Services
-              </button>
+              </a>
 
-              {/* Dropdown panel — opens left-aligned under "Services" */}
+              {/* Dropdown — the outer layer is a transparent hover "bridge" (pt-3) so moving the
+                  pointer from "Services" down to the panel never leaves the hover area. */}
               <div
-                className={`absolute top-full left-0 mt-3 w-72 rounded-2xl shadow-xl border transition-all duration-200 origin-top z-50 ${
-                  servicesOpen
-                    ? 'opacity-100 scale-100 pointer-events-auto'
-                    : 'opacity-0 scale-95 pointer-events-none'
-                } ${
+                data-open={servicesOpen ? '' : undefined}
+                className={`svc-menu absolute top-full left-0 pt-3 z-50 ${servicesOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              >
+              <div
+                className={`svc-panel w-72 rounded-2xl shadow-xl border ${
                   darkMode
                     ? 'bg-slate-900 border-slate-700/80'
                     : 'bg-white border-slate-200'
@@ -1023,14 +405,16 @@ export function Nav({
                 style={{ backdropFilter: 'blur(12px)' }}
               >
                 <div className="p-2">
-                  {serviceDropdownItems.map((item) => (
-                    <button
+                  {serviceDropdownItems.map((item, i) => (
+                    <a
+                      href={pathFor('services')}
                       key={item.id}
-                      onClick={() => { navigate('services'); setServicesOpen(false); }}
-                      className={`w-full text-left px-3 py-2.5 rounded-xl group transition-all duration-150 flex items-start gap-3 ${darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-50'
+                      style={{ '--i': i } as React.CSSProperties}
+                      onClick={linkClick(() => { navigate('services'); setServicesOpen(false); })}
+                      className={`svc-item w-full text-left px-3 py-2.5 rounded-xl group flex items-start gap-3 ${darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-50'
                         }`}
                     >
-                      <span className={`mt-0.5 w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${darkMode ? 'bg-blue-400' : 'bg-[#0B192C]'
+                      <span className={`svc-dot w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${darkMode ? 'bg-blue-400' : 'bg-[#0B192C]'
                         }`} />
                       <div>
                         <div className={`text-xs font-semibold ${darkMode ? 'text-slate-100 group-hover:text-white' : 'text-[#0B192C] group-hover:text-[#1E3A8A]'
@@ -1038,14 +422,15 @@ export function Nav({
                         <div className={`text-[10px] leading-snug mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'
                           }`}>{item.desc}</div>
                       </div>
-                    </button>
+                    </a>
                   ))}
                 </div>
 
-                <div className={`px-4 py-2.5 border-t ${darkMode ? 'border-slate-700/60' : 'border-slate-100'
+                <div className={`svc-foot px-4 py-2.5 border-t ${darkMode ? 'border-slate-700/60' : 'border-slate-100'
                   }`}>
-                  <button
-                    onClick={() => { navigate('services'); setServicesOpen(false); }}
+                  <a
+                    href={pathFor('services')}
+                    onClick={linkClick(() => { navigate('services'); setServicesOpen(false); })}
                     className={`text-[11px] font-medium flex items-center gap-1.5 transition-colors ${darkMode ? 'text-blue-400 hover:text-blue-300' : 'text-[#0B192C] hover:text-[#1E3A8A]'
                       }`}
                   >
@@ -1053,8 +438,9 @@ export function Nav({
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                     </svg>
-                  </button>
+                  </a>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -1062,13 +448,14 @@ export function Nav({
             {navLinks.slice(1).map((link) => {
               const isActive = currentPage === link.page;
               return (
-                <button
+                <a
+                  href={pathFor(link.page)}
                   key={link.page}
-                  onClick={() => navigate(link.page)}
+                  onClick={linkClick(() => navigate(link.page))}
                   className={navLinkClass(isActive)}
                 >
                   {link.label}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -1097,7 +484,7 @@ export function Nav({
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="text-[#0B192C] dark:text-slate-200 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer focus:outline-none min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="text-[#0B192C] dark:text-slate-200 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 min-h-[44px] min-w-[44px] flex items-center justify-center"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
             >
@@ -1134,15 +521,16 @@ export function Nav({
             {navLinks.slice(0, 1).map((link) => {
               const isActive = currentPage === link.page;
               return (
-                <button
+                <a
+                  href={pathFor(link.page)}
                   key={link.page}
-                  onClick={() => { setMobileMenuOpen(false); navigate(link.page); }}
+                  onClick={linkClick(() => { setMobileMenuOpen(false); navigate(link.page); })}
                   className={`text-lg sm:text-xl font-medium text-left px-4 py-3.5 rounded-xl transition-all cursor-pointer flex items-center justify-between min-h-[48px] ${isActive ? 'bg-slate-100 dark:bg-slate-800/90 text-[#0B192C] dark:text-white font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-[#0B192C] dark:hover:text-white'}`}
                   style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                 >
                   <span>{link.label}</span>
                   {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#0B192C] dark:bg-sky-400" />}
-                </button>
+                </a>
               );
             })}
 
@@ -1168,14 +556,15 @@ export function Nav({
               <div className={`overflow-hidden transition-all duration-300 ${mobileServicesOpen ? 'max-h-96 mt-1' : 'max-h-0'}`}>
                 <div className="ml-4 flex flex-col gap-1 pb-1">
                   {serviceDropdownItems.map((item) => (
-                    <button
+                    <a
+                      href={pathFor('services')}
                       key={item.id}
-                      onClick={() => { setMobileMenuOpen(false); navigate('services'); }}
+                      onClick={linkClick(() => { setMobileMenuOpen(false); navigate('services'); })}
                       className="text-left px-4 py-2.5 rounded-xl text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-[#0B192C] dark:hover:text-white transition-all cursor-pointer"
                       style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                     >
                       {item.label}
-                    </button>
+                    </a>
                   ))}
                 </div>
               </div>
@@ -1185,15 +574,16 @@ export function Nav({
             {navLinks.slice(1).map((link) => {
               const isActive = currentPage === link.page;
               return (
-                <button
+                <a
+                  href={pathFor(link.page)}
                   key={link.page}
-                  onClick={() => { setMobileMenuOpen(false); navigate(link.page); }}
+                  onClick={linkClick(() => { setMobileMenuOpen(false); navigate(link.page); })}
                   className={`text-lg sm:text-xl font-medium text-left px-4 py-3.5 rounded-xl transition-all cursor-pointer flex items-center justify-between min-h-[48px] ${isActive ? 'bg-slate-100 dark:bg-slate-800/90 text-[#0B192C] dark:text-white font-semibold shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-[#0B192C] dark:hover:text-white'}`}
                   style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                 >
                   <span>{link.label}</span>
                   {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#0B192C] dark:bg-sky-400" />}
-                </button>
+                </a>
               );
             })}
           </div>
@@ -1232,14 +622,16 @@ export function Footer({ navigate, darkMode }: { navigate: (page: Page, id?: num
         <div className="flex flex-col lg:flex-row justify-between gap-10 lg:gap-12">
           {/* Left: Logo & Tagline */}
           <div className="max-w-sm">
-            <div
-              onClick={() => navigate('home')}
+            <a
+              href="/"
+              onClick={linkClick(() => navigate('home'))}
+              aria-label="Websoul home"
               className="cursor-pointer mb-4 inline-block group"
             >
               <div className="p-0 bg-transparent border-0 shadow-none rounded-none inline-flex items-center transition-all duration-300 group-hover:scale-[1.01]">
                 <FooterLogo darkMode={darkMode} />
               </div>
-            </div>
+            </a>
             <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 leading-relaxed">
               Building high-performance websites, intelligent automations, and digital products for startups and growing businesses. Thoughtful strategy, hand-crafted code, zero bloat.
             </p>
@@ -1255,12 +647,13 @@ export function Footer({ navigate, darkMode }: { navigate: (page: Page, id?: num
               <ul className="space-y-2.5 sm:space-y-3">
                 {footerLinks.map((p) => (
                   <li key={p}>
-                    <button
-                      onClick={() => navigate(p)}
+                    <a
+                      href={pathFor(p)}
+                      onClick={linkClick(() => navigate(p))}
                       className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white link-underline capitalize cursor-pointer font-medium"
                     >
                       {p === 'automations' ? 'Automations' : p}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -1329,11 +722,8 @@ export function Footer({ navigate, darkMode }: { navigate: (page: Page, id?: num
             ] as [Page, string][]).map(([p, label]) => (
               <a
                 key={p}
-                href={`/${p}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(p);
-                }}
+                href={pathFor(p)}
+                onClick={linkClick(() => navigate(p))}
                 className="text-xs font-mono-tech text-[#64748B] dark:text-slate-500 hover:text-[#0B192C] dark:hover:text-white"
               >
                 {label}
@@ -1392,11 +782,14 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 pt-20 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 relative z-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7">
+              <Reveal>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono-tech bg-[#0B192C]/5 dark:bg-blue-950/50 border border-[#0B192C]/15 dark:border-blue-500/30 text-[#0B192C] dark:text-blue-300 font-semibold mb-5 sm:mb-6 max-w-full">
                 <span className="w-2 h-2 rounded-full bg-[#0B192C] dark:bg-blue-400 animate-pulse shrink-0" />
                 <span className="truncate">Available for new projects</span>
               </div>
+              </Reveal>
 
+              <Reveal delay={70}>
               <h1
                 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.1] sm:leading-[1.05] tracking-tight mb-4 sm:mb-6 text-[#0B192C] dark:text-slate-100"
                 style={{ fontFamily: "'Space Grotesk', sans-serif" }}
@@ -1404,12 +797,17 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
                 We build digital solutions that{' '}
                 <span className="gradient-text">move businesses forward.</span>
               </h1>
+              </Reveal>
 
+              <Reveal delay={140}>
               <p className="text-base sm:text-lg text-[#475569] dark:text-slate-400 max-w-lg mb-6 sm:mb-8 leading-relaxed font-normal">
                 Web development, AI automation, and digital solutions for startups and businesses that want to grow. No templates, no shortcuts — just thoughtful systems that perform.
               </p>
+              </Reveal>
 
+              <Reveal delay={210}>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto flex-wrap">
+                <Magnetic className="inline-flex w-full sm:w-auto">
                 <a
                   href="https://websoul.trafft.com"
                   target="_blank"
@@ -1420,16 +818,18 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
                   <span>Book a Free Meeting</span>
                   <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>
                 </a>
-                <button
-                  type="button"
-                  onClick={() => navigate('work')}
-                  className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-xl font-medium text-sm sm:text-base text-[#475569] dark:text-slate-300 hover:text-[#0B192C] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all duration-200 cursor-pointer w-full sm:w-auto text-center focus:outline-none"
+                </Magnetic>
+                <a
+                  href={pathFor('work')}
+                  onClick={linkClick(() => navigate('work'))}
+                  className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-xl font-medium text-sm sm:text-base text-[#475569] dark:text-slate-300 hover:text-[#0B192C] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all duration-200 cursor-pointer w-full sm:w-auto text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
                   style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                 >
                   <span>Explore Portfolio</span>
                   <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>
-                </button>
+                </a>
               </div>
+              </Reveal>
 
               <div className="grid grid-cols-3 gap-2.5 sm:gap-4 mt-8 lg:hidden">
                 <div className="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-xs rounded-xl p-2.5 sm:p-3 text-center">
@@ -1516,22 +916,22 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
               Tech stack we work with
             </h3>
           </Reveal>
-          <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-3 md:gap-3.5">
-            {TECH_STACK.map((tech, idx) => (
-              <Reveal key={tech.name} delay={idx * 60}>
+          <Reveal kind="fade">
+            <Marquee>
+              {TECH_STACK.map((tech) => (
                 <div
-                  className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/90 text-xs sm:text-sm font-mono-tech bg-white/90 dark:bg-[#131C2D] hover:bg-white dark:hover:bg-[#1E293B] shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-300 ease-out transform hover:-translate-y-1 hover:scale-105 cursor-pointer flex items-center gap-2 sm:gap-2.5 group shrink-0"
+                  key={tech.name}
+                  style={{ '--brand': TECH_BRAND[tech.name] ?? '#3B82F6' } as React.CSSProperties}
+                  className="tech-chip px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800/90 text-xs sm:text-sm font-mono-tech bg-white/90 dark:bg-[#131C2D] shadow-xs flex items-center gap-2 sm:gap-2.5 group shrink-0"
                 >
-                  <span className="transition-transform duration-300 group-hover:scale-110 shrink-0">
+                  <span className="transition-transform duration-300 group-hover:scale-110 shrink-0" aria-hidden="true">
                     {tech.icon}
                   </span>
-                  <span className={`font-medium whitespace-nowrap ${tech.textColorClass}`}>
-                    {tech.name}
-                  </span>
+                  <span className={`font-medium whitespace-nowrap ${tech.textColorClass}`}>{tech.name}</span>
                 </div>
-              </Reveal>
-            ))}
-          </div>
+              ))}
+            </Marquee>
+          </Reveal>
         </div>
       </section>
 
@@ -1550,12 +950,13 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
                 Projects that moved the needle.
               </h2>
             </div>
-            <button
-              onClick={() => navigate('work')}
+            <a
+              href={pathFor('work')}
+              onClick={linkClick(() => navigate('work'))}
               className="hidden sm:inline-flex items-center gap-2 text-sm text-[#0B192C] dark:text-blue-400 hover:underline font-mono-tech font-semibold link-underline cursor-pointer shrink-0"
             >
               View all work →
-            </button>
+            </a>
           </div>
         </Reveal>
 
@@ -1563,8 +964,7 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
           {PROJECTS.slice(0, 3).map((project, idx) => (
             <Reveal key={project.id} delay={idx * 100}>
               <div
-                onClick={() => navigate('project', project.id)}
-                className="card-hover glimmer rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm cursor-pointer flex flex-col justify-between group h-full"
+                className="relative focus-within:ring-2 focus-within:ring-blue-500/60 card-hover glimmer rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm cursor-pointer flex flex-col justify-between group h-full"
               >
                 <div className="aspect-video overflow-hidden relative">
                   <img
@@ -1586,7 +986,7 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="text-xs font-bold font-mono-tech text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-full border border-blue-400 backdrop-blur-xs inline-flex items-center gap-1 shadow-md transition-all"
+                        className="relative z-10 text-xs font-bold font-mono-tech text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-full border border-blue-400 backdrop-blur-xs inline-flex items-center gap-1 shadow-md transition-all"
                       >
                         Live Demo ↗
                       </a>
@@ -1605,14 +1005,14 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono-tech font-semibold text-[#0B192C] dark:text-blue-300 bg-[#0B192C]/5 dark:bg-blue-950/50 border border-[#0B192C]/15 dark:border-blue-500/30 hover:bg-[#0B192C] hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all shrink-0"
+                          className="relative z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono-tech font-semibold text-[#0B192C] dark:text-blue-300 bg-[#0B192C]/5 dark:bg-blue-950/50 border border-[#0B192C]/15 dark:border-blue-500/30 hover:bg-[#0B192C] hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all shrink-0"
                         >
                           Visit Site ↗
                         </a>
                       )}
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold text-[#0B192C] dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-blue-400 transition-colors mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                      {project.title}
+                      <a href={pathFor('project', project.id)} onClick={linkClick(() => navigate('project', project.id))} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{project.title}</a>
                     </h3>
                     <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 mb-4 leading-relaxed">
                       {project.result}
@@ -1635,7 +1035,7 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
         </div>
 
         <div className="mt-8 text-center sm:hidden">
-          <ButtonSecondary onClick={() => navigate('work')} className="w-full justify-center text-center">
+          <ButtonSecondary href={pathFor('work')} onClick={() => navigate('work')} className="w-full justify-center text-center">
             View All Work →
           </ButtonSecondary>
         </div>
@@ -1679,12 +1079,13 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
           </div>
 
           <div className="text-center mt-10 sm:mt-12">
-            <button
-              onClick={() => navigate('services')}
+            <a
+              href={pathFor('services')}
+              onClick={linkClick(() => navigate('services'))}
               className="text-xs sm:text-sm text-[#0B192C] dark:text-blue-400 hover:underline font-mono-tech font-semibold link-underline cursor-pointer"
             >
               See all services →
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -1703,11 +1104,11 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
         </Reveal>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-6 relative z-10">
-          <div className="hidden md:block absolute process-line opacity-20 top-14 left-[10%] right-[10%] h-px z-0 pointer-events-none" />
+          <DrawLine className="hidden md:block absolute process-line opacity-40 top-8 left-[10%] right-[10%] h-px z-0 pointer-events-none" />
 
           {PROCESS_STEPS.map((step, idx) => (
-            <Reveal key={step.number} delay={idx * 80} className="relative z-10 text-center">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-2 border-[#0B192C] dark:border-blue-400 bg-white dark:bg-slate-800 flex items-center justify-center text-base sm:text-lg font-bold font-mono-tech text-[#0B192C] dark:text-slate-100 mx-auto mb-3 sm:mb-4 shadow-sm">
+            <Reveal key={step.number} delay={idx * 80} className="group relative z-10 text-center">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-2 border-[#0B192C] dark:border-blue-400 bg-white dark:bg-slate-800 flex items-center justify-center text-base sm:text-lg font-bold font-mono-tech text-[#0B192C] dark:text-slate-100 mx-auto mb-3 sm:mb-4 shadow-sm transition-[transform,background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:bg-[#0B192C] group-hover:text-white dark:group-hover:bg-blue-500 group-hover:shadow-lg">
                 {step.number}
               </div>
               <h3 className="text-sm sm:text-base font-bold text-[#0B192C] dark:text-white mb-1.5" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -1740,7 +1141,7 @@ export function HomePage({ navigate }: { navigate: (page: Page, id?: number) => 
           <p className="text-base sm:text-lg text-[#475569] dark:text-slate-400 max-w-xl mb-6 sm:mb-8 leading-relaxed">
             Get in touch to discuss your goals, timeline, and budget. No pressure, just a friendly chat about how we can help.
           </p>
-          <ButtonPrimary onClick={() => navigate('contact')} className="px-8 py-4 text-base">
+          <ButtonPrimary href={pathFor('contact')} onClick={() => navigate('contact')} className="px-8 py-4 text-base">
             Contact Us →
           </ButtonPrimary>
         </Reveal>
@@ -1795,8 +1196,7 @@ export function WorkPage({ navigate }: { navigate: (page: Page, id?: number) => 
         {filteredProjects.map((project, idx) => (
           <Reveal key={project.id} delay={idx * 80}>
             <div
-              onClick={() => navigate('project', project.id)}
-              className="card-hover glimmer rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs cursor-pointer group flex flex-col justify-between h-full"
+              className="relative focus-within:ring-2 focus-within:ring-blue-500/60 card-hover glimmer rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs cursor-pointer group flex flex-col justify-between h-full"
             >
               <div className="aspect-video overflow-hidden relative">
                 <img
@@ -1818,7 +1218,7 @@ export function WorkPage({ navigate }: { navigate: (page: Page, id?: number) => 
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="text-xs font-bold font-mono-tech text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-full border border-blue-400 backdrop-blur-xs inline-flex items-center gap-1 shadow-md transition-all"
+                      className="relative z-10 text-xs font-bold font-mono-tech text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-full border border-blue-400 backdrop-blur-xs inline-flex items-center gap-1 shadow-md transition-all"
                     >
                       Live Demo ↗
                     </a>
@@ -1837,14 +1237,14 @@ export function WorkPage({ navigate }: { navigate: (page: Page, id?: number) => 
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono-tech font-semibold text-[#0B192C] dark:text-blue-300 bg-[#0B192C]/5 dark:bg-blue-950/50 border border-[#0B192C]/15 dark:border-blue-500/30 hover:bg-[#0B192C] hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all shrink-0"
+                        className="relative z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono-tech font-semibold text-[#0B192C] dark:text-blue-300 bg-[#0B192C]/5 dark:bg-blue-950/50 border border-[#0B192C]/15 dark:border-blue-500/30 hover:bg-[#0B192C] hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all shrink-0"
                       >
                         Visit Site ↗
                       </a>
                     )}
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-[#0B192C] dark:text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                    {project.title}
+                    <a href={pathFor('project', project.id)} onClick={linkClick(() => navigate('project', project.id))} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{project.title}</a>
                   </h3>
                   <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 mb-4 leading-relaxed">
                     {project.result}
@@ -1887,12 +1287,13 @@ export function ProjectDetailPage({
   return (
     <div className="max-w-4xl mx-auto pt-24 sm:pt-32 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8 bg-white dark:bg-[#0F172A] transition-colors duration-300">
       <Reveal>
-        <button
-          onClick={() => navigate('work')}
+        <a
+          href={pathFor('work')}
+          onClick={linkClick(() => navigate('work'))}
           className="inline-flex items-center gap-2 text-xs font-mono-tech text-[#0B192C] dark:text-blue-400 font-semibold hover:underline mb-5 sm:mb-6 cursor-pointer"
         >
           ← Back to Work
-        </button>
+        </a>
 
         <span className="text-xs font-mono-tech uppercase tracking-widest text-[#0B192C] dark:text-blue-400 font-semibold block mb-2">
           {project.category}
@@ -1906,7 +1307,7 @@ export function ProjectDetailPage({
               href={project.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B192C] dark:bg-blue-600 hover:bg-[#1E3A8A] dark:hover:bg-blue-500 text-white text-xs sm:text-sm font-mono-tech font-semibold transition-all shadow-md shrink-0 cursor-pointer"
+              className="relative z-10 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B192C] dark:bg-blue-600 hover:bg-[#1E3A8A] dark:hover:bg-blue-500 text-white text-xs sm:text-sm font-mono-tech font-semibold transition-all shadow-md shrink-0 cursor-pointer"
             >
               <span>Visit Live Website</span>
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1967,22 +1368,24 @@ export function ProjectDetailPage({
         </div>
 
         <div className="border-t border-slate-200 dark:border-slate-800 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 mb-12 sm:mb-16">
-          <button
-            onClick={() => navigate('project', prevProjectId)}
+          <a
+            href={pathFor('project', prevProjectId)}
+            onClick={linkClick(() => navigate('project', prevProjectId))}
             className="w-full sm:w-auto text-center sm:text-left text-xs sm:text-sm font-mono-tech text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white font-medium transition-colors cursor-pointer py-2 sm:py-0"
           >
             ← Previous Project
-          </button>
-          <button
-            onClick={() => navigate('project', nextProjectId)}
+          </a>
+          <a
+            href={pathFor('project', nextProjectId)}
+            onClick={linkClick(() => navigate('project', nextProjectId))}
             className="w-full sm:w-auto text-center sm:text-right text-xs sm:text-sm font-mono-tech text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white font-medium transition-colors cursor-pointer py-2 sm:py-0"
           >
             Next Project →
-          </button>
+          </a>
         </div>
 
         <div className="text-center">
-          <ButtonPrimary onClick={() => navigate('contact')} className="px-8 py-4 text-base mx-auto">
+          <ButtonPrimary href={pathFor('contact')} onClick={() => navigate('contact')} className="px-8 py-4 text-base mx-auto">
             Start a Project →
           </ButtonPrimary>
         </div>
@@ -2014,9 +1417,9 @@ export function ServicesPage({ navigate }: { navigate: (page: Page, id?: number)
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-16 sm:mb-20">
         {SERVICES.map((service, idx) => (
           <Reveal key={service.id} delay={idx * 80}>
-            <div className="rounded-xl p-5 sm:p-7 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs card-hover flex flex-col justify-between h-full">
+            <div className="group rounded-xl p-5 sm:p-7 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs card-hover flex flex-col justify-between h-full">
               <div>
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-[#0B192C]/5 dark:bg-blue-950/40 border border-[#0B192C]/10 dark:border-blue-500/20 flex items-center justify-center mb-4 sm:mb-5">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-[#0B192C]/5 dark:bg-blue-950/40 border border-[#0B192C]/10 dark:border-blue-500/20 flex items-center justify-center mb-4 sm:mb-5 transition-[transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:bg-[#0B192C]/10 group-hover:border-[#0B192C]/25 dark:group-hover:bg-blue-500/15 dark:group-hover:border-blue-400/40">
                   <ServiceIcon type={service.icon} />
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold text-[#0B192C] dark:text-white mb-2 sm:mb-3" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -2080,7 +1483,7 @@ export function ServicesPage({ navigate }: { navigate: (page: Page, id?: number)
           <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 mb-6">
             We offer custom retainers, dedicated engineering hours, and project-based quotes tailored to your exact roadmap.
           </p>
-          <ButtonPrimary onClick={() => navigate('contact')} className="mx-auto">
+          <ButtonPrimary href={pathFor('contact')} onClick={() => navigate('contact')} className="mx-auto">
             Get a Custom Quote
           </ButtonPrimary>
         </div>
@@ -2092,63 +1495,6 @@ export function ServicesPage({ navigate }: { navigate: (page: Page, id?: number)
 // ==========================================
 // 11. ABOUT SECTION & ABOUT PAGE
 // ==========================================
-export interface AboutHighlight {
-  number: string;
-  badge: string;
-  title: string;
-  description: string;
-  icon: React.ReactNode;
-}
-
-export const ABOUT_HIGHLIGHTS: AboutHighlight[] = [
-  {
-    number: "01",
-    badge: "01 — Custom Built",
-    title: "Built Around Your Business",
-    description: "No generic solutions. Every digital product, system, and experience is shaped around your goals, brand, audience, and workflow.",
-    icon: (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-        <path d="m15 5 3 3" />
-      </svg>
-    ),
-  },
-  {
-    number: "02",
-    badge: "02 — Performance Focused",
-    title: "Fast by Design",
-    description: "We prioritize speed, clean code, responsive experiences and modern web performance from the beginning.",
-    icon: (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-      </svg>
-    ),
-  },
-  {
-    number: "03",
-    badge: "03 — Strategy + Design",
-    title: "Designed With Purpose",
-    description: "Every visual and interaction should have a reason — helping visitors understand, trust and take action.",
-    icon: (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" />
-        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-      </svg>
-    ),
-  },
-  {
-    number: "04",
-    badge: "04 — Long-Term Thinking",
-    title: "Built to Grow With You",
-    description: "We create scalable digital foundations that can evolve as your business grows.",
-    icon: (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-        <polyline points="16 7 22 7 22 13" />
-      </svg>
-    ),
-  },
-];
 
 export function AboutSection({
   navigate,
@@ -2218,10 +1564,10 @@ export function AboutSection({
 
               {navigate && (
                 <div className="pt-6 mt-6 sm:mt-8 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center gap-3">
-                  <ButtonPrimary onClick={() => navigate('contact')} className="text-xs sm:text-sm py-2.5 px-5">
+                  <ButtonPrimary href={pathFor('contact')} onClick={() => navigate('contact')} className="text-xs sm:text-sm py-2.5 px-5">
                     Start a Project →
                   </ButtonPrimary>
-                  <ButtonSecondary onClick={() => navigate('work')} className="text-xs sm:text-sm py-2.5 px-5">
+                  <ButtonSecondary href={pathFor('work')} onClick={() => navigate('work')} className="text-xs sm:text-sm py-2.5 px-5">
                     View Portfolio
                   </ButtonSecondary>
                 </div>
@@ -2313,7 +1659,8 @@ export function AboutPage({ navigate }: { navigate: (page: Page, id?: number) =>
             {TECH_STACK.map((t) => (
               <span
                 key={t.name}
-                className="rounded-xl px-3.5 py-2 sm:px-4 sm:py-2.5 font-mono-tech text-xs sm:text-sm bg-white dark:bg-[#131C2D] border border-slate-200 dark:border-slate-800 font-medium flex items-center gap-2.5 shadow-2xs hover:scale-105 transition-transform duration-200 cursor-default"
+                style={{ '--brand': TECH_BRAND[t.name] ?? '#3B82F6' } as React.CSSProperties}
+                className="tech-chip rounded-xl px-3.5 py-2 sm:px-4 sm:py-2.5 font-mono-tech text-xs sm:text-sm bg-white dark:bg-[#131C2D] border border-slate-200 dark:border-slate-800 font-medium flex items-center gap-2.5 shadow-2xs cursor-default"
               >
                 {t.icon}
                 <span className={t.textColorClass}>
@@ -2337,10 +1684,10 @@ export function AboutPage({ navigate }: { navigate: (page: Page, id?: number) =>
             Whether you're starting from scratch or improving an existing platform or process, let's create a digital solution tailored to your goals.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <ButtonPrimary onClick={() => navigate('contact')} className="w-full sm:w-auto px-7 py-3.5 text-sm sm:text-base">
+            <ButtonPrimary href={pathFor('contact')} onClick={() => navigate('contact')} className="w-full sm:w-auto px-7 py-3.5 text-sm sm:text-base">
               Start a Project →
             </ButtonPrimary>
-            <ButtonSecondary onClick={() => navigate('work')} className="w-full sm:w-auto px-7 py-3.5 text-sm sm:text-base">
+            <ButtonSecondary href={pathFor('work')} onClick={() => navigate('work')} className="w-full sm:w-auto px-7 py-3.5 text-sm sm:text-base">
               View Our Work
             </ButtonSecondary>
           </div>
@@ -2408,6 +1755,7 @@ export function ContactPage() {
     };
 
     try {
+      const { default: emailjs } = await import('@emailjs/browser');
       await emailjs.send(serviceId, templateId, templateParams, publicKey);
       setSubmittedInfo({ name: formData.name, email: formData.email });
       setSubmitted(true);
@@ -2625,10 +1973,11 @@ export function ContactPage() {
                     </label>
                     <input
                       type="text"
+                      autoComplete="name"
                       required
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="John Doe"
+                      placeholder="Jane Smith"
                       className="contact-input-field w-full bg-[#F8FAFC] dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-700/80 rounded-xl px-4 py-3.5 text-[#0B192C] dark:text-white placeholder-[#94A3B8] dark:placeholder-slate-500 text-xs sm:text-sm font-normal shadow-2xs hover:shadow-md hover:border-blue-400/50 dark:hover:border-slate-600 focus:outline-none focus:bg-white dark:focus:bg-[#0F172A] focus:border-[#0B192C] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#0B192C]/10 dark:focus:ring-blue-500/20 focus:shadow-lg focus:shadow-[#0B192C]/5 dark:focus:shadow-blue-500/10"
                     />
                   </div>
@@ -2641,6 +1990,8 @@ export function ContactPage() {
                     </label>
                     <input
                       type="email"
+                      autoComplete="email"
+                      spellCheck={false}
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -2694,7 +2045,7 @@ export function ContactPage() {
                     rows={4}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Tell us about your target audience, key features, design preferences, or desired launch date..."
+                    placeholder="Tell us about your audience, key features, design preferences or launch date…"
                     className="contact-input-field w-full bg-[#F8FAFC] dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-700/80 rounded-xl px-4 py-3.5 text-[#0B192C] dark:text-white placeholder-[#94A3B8] dark:placeholder-slate-500 text-xs sm:text-sm font-normal leading-relaxed resize-none shadow-2xs hover:shadow-md hover:border-blue-400/50 dark:hover:border-slate-600 focus:outline-none focus:bg-white dark:focus:bg-[#0F172A] focus:border-[#0B192C] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#0B192C]/10 dark:focus:ring-blue-500/20 focus:shadow-lg focus:shadow-[#0B192C]/5 dark:focus:shadow-blue-500/10"
                   />
                 </div>
@@ -2753,12 +2104,12 @@ export function LogoIntro({ onComplete, darkMode }: { onComplete: () => void; da
 
     const fadeTimer = setTimeout(() => {
       setIsExiting(true);
-    }, 1050);
+    }, 650);
 
     const completeTimer = setTimeout(() => {
       document.body.style.overflow = originalOverflow;
       onComplete();
-    }, 1400);
+    }, 950);
 
     return () => {
       clearTimeout(fadeTimer);
@@ -2787,65 +2138,11 @@ export function LogoIntro({ onComplete, darkMode }: { onComplete: () => void; da
 // ==========================================
 // 14. FAQ & NOT FOUND COMPONENTS
 // ==========================================
-export interface FAQItem {
-  question: string;
-  answer: string;
-}
-
-export const FAQS: FAQItem[] = [
-  {
-    question: "What digital solutions does Websoul offer?",
-    answer: "Websoul provides websites, web applications, AI automation, intelligent chatbots, headless e-commerce storefronts, custom UI/UX design, database architecture, API integrations, and ongoing maintenance."
-  },
-  {
-    question: "Which technologies and platforms do you use?",
-    answer: "We work with modern web stacks, AI services, automation platforms, and cloud infrastructure including Next.js, React.js, TypeScript, Tailwind CSS, Node.js, PostgreSQL, MongoDB, n8n, Make, Zapier, Supabase, Stripe, Sanity CMS, and Vercel."
-  },
-  {
-    question: "How long does a digital solution project take?",
-    answer: "Timelines depend on the solution. A focused website or automation can take 2 to 3 weeks, while custom SaaS applications, integrations, and full-stack e-commerce platforms typically take 4 to 8 weeks."
-  },
-  {
-    question: "How do you ensure quality across your digital solutions?",
-    answer: "We build responsive, performant, maintainable solutions with clear testing, technical SEO where relevant, reliable integrations, and an emphasis on security and long-term usability."
-  },
-  {
-    question: "How can I request a project estimate or hire Websoul?",
-    answer: "You can reach out directly via our contact form or email us at contact@websoul.tech. We review your requirements and provide a detailed proposal and fixed timeline within 24 hours."
-  }
-];
 
 export function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  useEffect(() => {
-    const faqSchema = {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": FAQS.map((faq) => ({
-        "@type": "Question",
-        "name": faq.question,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": faq.answer
-        }
-      }))
-    };
-
-    let scriptTag = document.getElementById('faq-jsonld') as HTMLScriptElement | null;
-    if (!scriptTag) {
-      scriptTag = document.createElement('script');
-      scriptTag.id = 'faq-jsonld';
-      scriptTag.type = 'application/ld+json';
-      document.head.appendChild(scriptTag);
-    }
-    scriptTag.textContent = JSON.stringify(faqSchema);
-
-    return () => {
-      const tag = document.getElementById('faq-jsonld');
-      if (tag) tag.remove();
-    };
-  }, []);
+  // FAQPage structured data is emitted by pageMeta('home').
 
   return (
     <section className="py-14 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -2866,26 +2163,41 @@ export function FAQSection() {
       <div className="space-y-4">
         {FAQS.map((faq, idx) => (
           <Reveal key={idx} delay={idx * 50}>
-            <div className="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden transition-all shadow-xs">
+            <div className={`border rounded-xl bg-white dark:bg-slate-800 overflow-hidden shadow-xs transition-[border-color,box-shadow] duration-300 ${openIndex === idx ? 'border-[#0B192C]/30 dark:border-blue-500/40 shadow-md' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'}`}>
               <button
                 type="button"
+                id={`faq-q-${idx}`}
+                aria-controls={`faq-a-${idx}`}
                 onClick={() => setOpenIndex(openIndex === idx ? null : idx)}
-                className="w-full p-5 sm:p-6 text-left flex justify-between items-center gap-4 cursor-pointer focus:outline-none"
+                className="w-full p-5 sm:p-6 text-left flex justify-between items-center gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
                 aria-expanded={openIndex === idx}
               >
                 <h3 className="text-sm sm:text-base font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
                   {faq.question}
                 </h3>
-                <span className="text-lg font-mono-tech font-bold text-[#0B192C] dark:text-blue-400 shrink-0">
-                  {openIndex === idx ? '−' : '+'}
+                {/* Plus that rotates into a cross */}
+                <span
+                  aria-hidden="true"
+                  className={`text-lg font-mono-tech font-bold text-[#0B192C] dark:text-blue-400 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${openIndex === idx ? 'rotate-45' : ''}`}
+                >
+                  +
                 </span>
               </button>
 
-              {openIndex === idx && (
-                <div className="px-5 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/60 pt-4">
-                  {faq.answer}
+              {/* Answers stay in the DOM (crawlers and AI engines read every one); the panel
+                  animates its height via grid rows, which needs no measuring. */}
+              <div
+                id={`faq-a-${idx}`}
+                role="region"
+                aria-labelledby={`faq-q-${idx}`}
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${openIndex === idx ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+              >
+                <div className="overflow-hidden" inert={openIndex !== idx}>
+                  <div className="px-5 sm:px-6 pb-5 sm:pb-6 text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-700/60 pt-4">
+                    {faq.answer}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           </Reveal>
         ))}
@@ -2920,10 +2232,10 @@ export function NotFoundPage({ navigate }: { navigate: (page: Page) => void }) {
         The page you are looking for does not exist or has been moved. Explore our digital solutions or return home.
       </p>
       <div className="flex flex-wrap gap-4 justify-center">
-        <ButtonPrimary onClick={() => navigate('home')}>
+        <ButtonPrimary href={pathFor('home')} onClick={() => navigate('home')}>
           Return to Homepage
         </ButtonPrimary>
-        <ButtonSecondary onClick={() => navigate('services')}>
+        <ButtonSecondary href={pathFor('services')} onClick={() => navigate('services')}>
           Explore Digital Solutions
         </ButtonSecondary>
       </div>
@@ -2931,370 +2243,80 @@ export function NotFoundPage({ navigate }: { navigate: (page: Page) => void }) {
   );
 }
 
-const LEGAL_ROUTES: Record<string, Page> = {
-  '/privacy': 'privacy',
-  '/privacy-policy': 'privacy',
-  '/terms': 'terms',
-  '/terms-of-service': 'terms',
-  '/data-deletion': 'data-deletion',
-  '/accessibility': 'accessibility',
-};
 
-function getInitialRoute(): { page: Page; projectId: number; blogSlug?: string; editBlogId?: string } {
+function getInitialRoute(ssrPath?: string): Route {
+  if (ssrPath !== undefined) return resolveRoute(ssrPath);
   if (typeof window === 'undefined') return { page: 'home', projectId: 1 };
-  const path = window.location.pathname.replace(/\/$/, '');
-  const lowerPath = path.toLowerCase();
-  const hash = window.location.hash.replace('#', '').toLowerCase();
-
-  // Pricing route removed — /pricing now falls through to 404
-  if (lowerPath === '/work' || lowerPath === '/projects' || hash === 'work' || hash === 'projects') {
-    return { page: 'work', projectId: 1 };
-  } else if (lowerPath === '/services' || hash === 'services') {
-    return { page: 'services', projectId: 1 };
-  } else if (lowerPath === '/about' || hash === 'about') {
-    return { page: 'about', projectId: 1 };
-  } else if (lowerPath === '/contact' || hash === 'contact') {
-    return { page: 'contact', projectId: 1 };
-  } else if (lowerPath === '/blog' || hash === 'blog') {
-    return { page: 'blog', projectId: 1 };
-  } else if (lowerPath.startsWith('/blog/')) {
-    const slug = path.split('/')[2] || '';
-    return { page: 'blog-detail', projectId: 1, blogSlug: slug };
-  } else if (lowerPath === '/admin/login' || hash === 'admin/login' || hash === 'admin-login') {
-    return { page: 'admin-login', projectId: 1 };
-  } else if (lowerPath === '/admin' || hash === 'admin') {
-    return { page: 'admin', projectId: 1 };
-  } else if (lowerPath === '/admin/blogs' || hash === 'admin/blogs' || hash === 'admin-blogs') {
-    return { page: 'admin-blogs', projectId: 1 };
-  } else if (lowerPath === '/admin/blogs/new' || hash === 'admin/blogs/new' || hash === 'admin-blog-new') {
-    return { page: 'admin-blog-new', projectId: 1 };
-  } else if (lowerPath.startsWith('/admin/blogs/edit/')) {
-    const editId = path.split('/')[4] || '';
-    return { page: 'admin-blog-edit', projectId: 1, editBlogId: editId };
-  } else if (lowerPath.startsWith('/project/') || lowerPath.startsWith('/projects/') || hash.startsWith('project-')) {
-    const pathPart = path.split('/')[2];
-    const hashPart = hash.replace('project-', '');
-    const id = parseInt(pathPart || hashPart, 10);
-    if (!isNaN(id)) {
-      return { page: 'project', projectId: id };
-    } else {
-      return { page: 'work', projectId: 1 };
-    }
-  } else if (
-    lowerPath === '/automations/ai-hiring-agent' ||
-    lowerPath === '/case-studies/ai-hiring-agent' ||
-    hash === 'ai-hiring-agent' ||
-    hash === 'automations/ai-hiring-agent'
-  ) {
-    return { page: 'ai-hiring-agent', projectId: 1 };
-  } else if (lowerPath === '/automations' || hash === 'automations') {
-    return { page: 'automations', projectId: 1 };
-  } else if (lowerPath === '' || lowerPath === '/' || hash === 'home') {
-    return { page: 'home', projectId: 1 };
-  } else if (lowerPath === '/automations/payloadpipe' || lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
-    return { page: 'payloadpipe', projectId: 1 };
-  } else if (lowerPath === '/automations/hospital-ai' || lowerPath === '/case-studies/hospital-ai' || hash === 'hospital-ai') {
-    return { page: 'hospital-ai', projectId: 1 };
-  } else if (LEGAL_ROUTES[lowerPath]) {
-    return { page: LEGAL_ROUTES[lowerPath], projectId: 1 };
-  } else {
-    return { page: '404', projectId: 1 };
-  }
+  return resolveRoute(window.location.pathname, window.location.hash);
 }
 
 // ==========================================
 // 15. MAIN APP COMPONENT
 // ==========================================
-export default function App() {
-  const [showIntro, setShowIntro] = useState(true);
-  const [initialRoute] = useState(getInitialRoute);
+/** Logo intro: first page view of a browser-tab session only; never for reduced motion or prerendering. */
+function shouldShowIntro(ssrPath?: string): boolean {
+  if (ssrPath !== undefined || typeof window === 'undefined') return false;
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (sessionStorage.getItem('websoul_intro_seen')) return false;
+    sessionStorage.setItem('websoul_intro_seen', '1');
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+function AdminFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#09101E]" role="status" aria-live="polite">
+      <span className="text-sm text-slate-500 dark:text-slate-400">Loading admin…</span>
+    </div>
+  );
+}
+
+export default function App({ ssrPath }: { ssrPath?: string } = {}) {
+  const [showIntro, setShowIntro] = useState(() => shouldShowIntro(ssrPath));
+  const [initialRoute] = useState(() => getInitialRoute(ssrPath));
   const [currentPage, setCurrentPage] = useState<Page>(initialRoute.page);
   const [projectId, setProjectId] = useState<number>(initialRoute.projectId);
   const [currentBlogSlug, setCurrentBlogSlug] = useState<string>(initialRoute.blogSlug || '');
   const [editBlogId, setEditBlogId] = useState<string>(initialRoute.editBlogId || '');
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('websoul_theme') || localStorage.getItem('websoul_theme');
-      if (savedTheme) {
-        return savedTheme === 'dark';
-      }
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
-    }
-    return false;
-  });
+  // The inline script in index.html already applied the theme class before first paint; read it back.
+  const [darkMode, setDarkMode] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
 
-  const isAdminRoute = ['admin', 'admin-blogs', 'admin-blog-new', 'admin-blog-edit', 'admin-login'].includes(currentPage);
+  const isAdminRoute = ADMIN_PAGES.includes(currentPage);
 
-  // Dynamic SEO Metadata, Open Graph, Twitter Cards, Canonical Tags & JSON-LD Head Manager
+  // Enable scroll reveals only once the live app has committed. Child layout effects (Reveal)
+  // run first and mark on-screen content as revealed, so nothing visible is ever hidden, and
+  // without JS the prerendered HTML simply stays fully visible.
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('js');
+  }, []);
+
+  // Per-route <head> (title, description, canonical, Open Graph, JSON-LD). The same pageMeta()
+  // output is baked into the prerendered HTML at build time, so crawlers see it without JS.
   useEffect(() => {
-    let title = 'Websoul — Web Development & Digital Solutions Agency';
-    let description = 'Websoul builds websites, web applications, AI automations, integrations, and digital products for growing businesses.';
-    let canonical = 'https://www.websoul.tech/';
-    let breadcrumbName = 'Home';
-
-    if (currentPage === 'work') {
-      title = 'Digital Solutions Portfolio & Case Studies | Websoul';
-      description = 'Explore websites, web apps, automation systems, SaaS platforms, and e-commerce experiences engineered by Websoul.';
-      canonical = 'https://www.websoul.tech/work';
-      breadcrumbName = 'Portfolio & Case Studies';
-    } else if (currentPage === 'project') {
-      const project = PROJECTS.find((p) => p.id === projectId);
-      if (project) {
-        title = `${project.title} Case Study | Websoul Digital Solutions`;
-        description = `${project.title}: ${project.tagline}. ${project.result}. Custom ${project.category} built by Websoul agency.`;
-        canonical = `https://www.websoul.tech/project/${projectId}`;
-        breadcrumbName = `${project.title} Case Study`;
-      }
-    } else if (currentPage === 'ai-hiring-agent') {
-      title = 'Autonomous AI Hiring & Proctoring Agent Case Study | Websoul';
-      description = 'An end-to-end recruitment platform conducting dynamic voice interviews, real-time computer vision proctoring, and automated candidate evaluations at scale.';
-      canonical = 'https://www.websoul.tech/automations/ai-hiring-agent';
-      breadcrumbName = 'AI Hiring Agent Case Study';
-    } else if (currentPage === 'payloadpipe') {
-      title = 'PayloadPipe: Ad Leads Into Your CRM, Clean and De-duplicated | Websoul';
-      description = 'How Websoul built PayloadPipe: Google Ads, Meta, website form and Stripe leads validated, cleaned, de-duplicated and delivered to your CRM, tested with 59 live checks.';
-      canonical = 'https://www.websoul.tech/automations/payloadpipe';
-      breadcrumbName = 'PayloadPipe';
-    } else if (currentPage === 'hospital-ai') {
-      title = 'Hospital AI: WhatsApp and SMS Booking Assistant for Clinics | Websoul';
-      description = 'How Websoul built Hospital AI: a WhatsApp and SMS assistant that books, reminds and collects ratings for clinics, with a front-desk dashboard and multi-clinic owner console, tested with 57 end-to-end checks.';
-      canonical = 'https://www.websoul.tech/automations/hospital-ai';
-      breadcrumbName = 'Hospital AI';
-    } else if (currentPage === 'privacy') {
-      title = 'Privacy Policy | Websoul';
-      description = 'How Websoul collects, uses, shares and protects personal information, including data processed through our automations such as PayloadPipe, the AI Hiring Agent and Hospital AI, and your privacy rights.';
-      canonical = 'https://www.websoul.tech/privacy';
-      breadcrumbName = 'Privacy Policy';
-    } else if (currentPage === 'terms') {
-      title = 'Terms of Service | Websoul';
-      description = 'The terms for using websoul.tech and working with Websoul, including our automation services and subscriptions.';
-      canonical = 'https://www.websoul.tech/terms';
-      breadcrumbName = 'Terms of Service';
-    } else if (currentPage === 'data-deletion') {
-      title = 'Data Deletion Instructions | Websoul';
-      description = 'How to ask Websoul to delete personal information, including data processed through our automations for leads, job applicants and clinic patients.';
-      canonical = 'https://www.websoul.tech/data-deletion';
-      breadcrumbName = 'Data Deletion';
-    } else if (currentPage === 'accessibility') {
-      title = 'Accessibility Statement | Websoul';
-      description = 'Websoul aims to meet WCAG 2.1 AA. How to report an accessibility problem on our website.';
-      canonical = 'https://www.websoul.tech/accessibility';
-      breadcrumbName = 'Accessibility';
-    } else if (currentPage === 'automations') {
-      title = 'Automation Projects | Websoul';
-      description = 'Explore workflow integrations built to connect tools, handle data reliably, and reduce repetitive work.';
-      canonical = 'https://www.websoul.tech/automations';
-      breadcrumbName = 'Automations';
-    } else if (currentPage === 'services') {
-      title = 'Web Development & Digital Solutions Services | Websoul';
-      description = 'Websites, web applications, AI automation, intelligent agents, integrations, e-commerce, UI/UX design, and ongoing support.';
-      canonical = 'https://www.websoul.tech/services';
-      breadcrumbName = 'Digital Solutions Services';
-    } else if (currentPage === 'about') {
-      title = 'About Websoul — Web Development & Digital Solutions';
-      description = 'Learn about Websoul and our approach to building websites, digital products, AI automations, and business systems.';
-      canonical = 'https://www.websoul.tech/about';
-      breadcrumbName = 'About Websoul';
-    } else if (currentPage === 'contact') {
-      title = 'Contact Websoul — Web Development & Digital Solutions';
-      description = 'Get in touch with Websoul to discuss your website, web app, automation, integration, AI, or digital product project.';
-      canonical = 'https://www.websoul.tech/contact';
-      breadcrumbName = 'Contact Us';
-    } else if (currentPage === 'blog') {
-      title = 'Websoul Blog — Digital Products, Automation & Web Guides';
-      description = 'Read practical insights on digital products, automation, web development, performance, and growing a stronger online business.';
-      canonical = 'https://www.websoul.tech/blog';
-      breadcrumbName = 'Blog';
-    } else if (currentPage === 'blog-detail') {
-      // Handled dynamically inside BlogDetailPage component
-      return;
-    } else if (isAdminRoute) {
-      title = 'Websoul Admin Dashboard';
-      description = 'Protected administrative panel for Websoul.';
-      canonical = 'https://www.websoul.tech/admin';
-      breadcrumbName = 'Admin';
-    } else if (currentPage === '404') {
-      title = '404 Page Not Found | Websoul';
-      description = 'The requested page could not be found. Return to the Websoul digital solutions homepage or explore our services.';
-      canonical = 'https://www.websoul.tech/404';
-      breadcrumbName = '404 Page Not Found';
-    }
-
-    document.title = title;
-
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute('content', description);
-
-    const metaRobots = document.querySelector('meta[name="robots"]');
-    if (metaRobots) {
-      if (currentPage === '404' || isAdminRoute) {
-        metaRobots.setAttribute('content', 'noindex, nofollow');
-      } else {
-        metaRobots.setAttribute('content', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-      }
-    }
-
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle) ogTitle.setAttribute('content', title);
-
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc) ogDesc.setAttribute('content', description);
-
-    const ogUrl = document.querySelector('meta[property="og:url"]');
-    if (ogUrl) ogUrl.setAttribute('content', canonical);
-
-    const twitterTitle = document.querySelector('meta[name="twitter:title"]');
-    if (twitterTitle) twitterTitle.setAttribute('content', title);
-
-    const twitterDesc = document.querySelector('meta[name="twitter:description"]');
-    if (twitterDesc) twitterDesc.setAttribute('content', description);
-
-    const twitterUrl = document.querySelector('meta[name="twitter:url"]');
-    if (twitterUrl) twitterUrl.setAttribute('content', canonical);
-
-    const canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) canonicalLink.setAttribute('href', canonical);
-
-    if (currentPage !== 'home' && currentPage !== '404' && !isAdminRoute) {
-      const breadcrumbSchema = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://www.websoul.tech/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": breadcrumbName,
-            "item": canonical
-          }
-        ]
-      };
-
-      let scriptTag = document.getElementById('breadcrumb-jsonld') as HTMLScriptElement | null;
-      if (!scriptTag) {
-        scriptTag = document.createElement('script');
-        scriptTag.id = 'breadcrumb-jsonld';
-        scriptTag.type = 'application/ld+json';
-        document.head.appendChild(scriptTag);
-      }
-      scriptTag.textContent = JSON.stringify(breadcrumbSchema);
-    } else {
-      const scriptTag = document.getElementById('breadcrumb-jsonld');
-      if (scriptTag) scriptTag.remove();
-    }
-
-    if (currentPage === 'services') {
-      const serviceSchema = {
-        "@context": "https://schema.org",
-        "@type": "Service",
-        "serviceType": "Web Development & Digital Solutions",
-        "provider": {
-          "@type": "Organization",
-          "name": "Websoul",
-          "url": "https://www.websoul.tech/"
-        },
-        "areaServed": "Global",
-        "hasOfferCatalog": {
-          "@type": "OfferCatalog",
-          "name": "Digital Solutions Services",
-          "itemListElement": SERVICES.map((service) => ({
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": service.title,
-              "description": service.description
-            }
-          }))
-        }
-      };
-
-      let scriptTag = document.getElementById('services-jsonld') as HTMLScriptElement | null;
-      if (!scriptTag) {
-        scriptTag = document.createElement('script');
-        scriptTag.id = 'services-jsonld';
-        scriptTag.type = 'application/ld+json';
-        document.head.appendChild(scriptTag);
-      }
-      scriptTag.textContent = JSON.stringify(serviceSchema);
-    } else {
-      const scriptTag = document.getElementById('services-jsonld');
-      if (scriptTag) scriptTag.remove();
-    }
-
-    trackPageView(canonical, title);
-  }, [currentPage, projectId, isAdminRoute]);
+    if (currentPage === 'blog-detail') return; // BlogDetailPage owns its head once the post loads
+    const meta = pageMeta(currentPage, projectId);
+    applyHead(meta);
+    trackPageView(meta.canonical, meta.title);
+  }, [currentPage, projectId]);
 
   // Dual Pathname & Hash Location Sync for deep-linking & crawler parsing
   useEffect(() => {
     const handleLocationSync = () => {
-      const path = window.location.pathname.replace(/\/$/, '');
-      const lowerPath = path.toLowerCase();
-      const hash = window.location.hash.replace('#', '').toLowerCase();
-
-      if (lowerPath === '/work' || lowerPath === '/projects' || hash === 'work' || hash === 'projects') {
-        setCurrentPage('work');
-      } else if (lowerPath === '/services' || hash === 'services') {
-        setCurrentPage('services');
-      } else if (lowerPath === '/about' || hash === 'about') {
-        setCurrentPage('about');
-      } else if (lowerPath === '/contact' || hash === 'contact') {
-        setCurrentPage('contact');
-      } else if (lowerPath === '/blog' || hash === 'blog') {
-        setCurrentPage('blog');
-      } else if (lowerPath.startsWith('/blog/')) {
-        const slug = path.split('/')[2] || '';
-        setCurrentBlogSlug(slug);
-        setCurrentPage('blog-detail');
-      } else if (lowerPath === '/admin/login' || hash === 'admin/login' || hash === 'admin-login') {
-        setCurrentPage('admin-login');
-      } else if (lowerPath === '/admin' || hash === 'admin') {
-        setCurrentPage('admin');
-      } else if (lowerPath === '/admin/blogs' || hash === 'admin/blogs' || hash === 'admin-blogs') {
-        setCurrentPage('admin-blogs');
-      } else if (lowerPath === '/admin/blogs/new' || hash === 'admin/blogs/new' || hash === 'admin-blog-new') {
-        setCurrentPage('admin-blog-new');
-      } else if (lowerPath.startsWith('/admin/blogs/edit/')) {
-        const editId = path.split('/')[4] || '';
-        setEditBlogId(editId);
-        setCurrentPage('admin-blog-edit');
-      } else if (lowerPath.startsWith('/project/') || lowerPath.startsWith('/projects/') || hash.startsWith('project-')) {
-        const pathPart = path.split('/')[2];
-        const hashPart = hash.replace('project-', '');
-        const id = parseInt(pathPart || hashPart, 10);
-        if (!isNaN(id)) {
-          setProjectId(id);
-          setCurrentPage('project');
-        } else {
-          setCurrentPage('work');
-        }
-      } else if (
-        lowerPath === '/automations/ai-hiring-agent' ||
-        lowerPath === '/case-studies/ai-hiring-agent' ||
-        hash === 'ai-hiring-agent' ||
-        hash === 'automations/ai-hiring-agent'
-      ) {
-        setCurrentPage('ai-hiring-agent');
-      } else if (lowerPath === '/automations' || hash === 'automations') {
-        setCurrentPage('automations');
-      } else if (lowerPath === '' || lowerPath === '/' || hash === 'home') {
-        setCurrentPage('home');
-      } else if (lowerPath === '/automations/payloadpipe' || lowerPath === '/payloadpipe' || hash === 'payloadpipe') {
-        setCurrentPage('payloadpipe');
-      } else if (lowerPath === '/automations/hospital-ai' || lowerPath === '/case-studies/hospital-ai' || hash === 'hospital-ai') {
-        setCurrentPage('hospital-ai');
-      } else if (LEGAL_ROUTES[lowerPath]) {
-        setCurrentPage(LEGAL_ROUTES[lowerPath]);
-      } else {
-        setCurrentPage('404');
-      }
+      const route = resolveRoute(window.location.pathname, window.location.hash);
+      endInitialLoad();
+      void preloadRoute(route.page).then(() => withViewTransition(() => {
+        if (route.blogSlug !== undefined) setCurrentBlogSlug(route.blogSlug);
+        if (route.editBlogId !== undefined) setEditBlogId(route.editBlogId);
+        if (route.page === 'project') setProjectId(route.projectId);
+        setCurrentPage(route.page);
+      }));
     };
 
-    handleLocationSync();
     window.addEventListener('popstate', handleLocationSync);
     window.addEventListener('hashchange', handleLocationSync);
     return () => {
@@ -3319,69 +2341,74 @@ export default function App() {
   };
 
   const navigate = (page: Page, param?: number | string) => {
-    setCurrentPage(page);
-    let targetPath = '/';
-    if (page === 'work') targetPath = '/work';
-    else if (page === 'automations') targetPath = '/automations';
-    else if (page === 'services') targetPath = '/services';
-    else if (page === 'about') targetPath = '/about';
-    else if (page === 'contact') targetPath = '/contact';
-    else if (page === 'blog') targetPath = '/blog';
-    else if (page === 'blog-detail' && param) {
-      const slugStr = String(param);
-      setCurrentBlogSlug(slugStr);
-      targetPath = `/blog/${slugStr}`;
-    } else if (page === 'admin-login') {
-      targetPath = '/admin/login';
-    } else if (page === 'admin') {
-      targetPath = '/admin';
-    } else if (page === 'admin-blogs') {
-      targetPath = '/admin/blogs';
-    } else if (page === 'admin-blog-new') {
-      targetPath = '/admin/blogs/new';
-    } else if (page === 'admin-blog-edit' && param) {
-      const idStr = String(param);
-      setEditBlogId(idStr);
-      targetPath = `/admin/blogs/edit/${idStr}`;
-    } else if (page === 'project' && param !== undefined) {
-      const idNum = Number(param);
-      setProjectId(idNum);
-      targetPath = `/project/${idNum}`;
-    } else if (page === 'ai-hiring-agent') {
-      targetPath = '/automations/ai-hiring-agent';
-    } else if (page === 'payloadpipe') {
-      targetPath = '/automations/payloadpipe';
-    } else if (page === 'hospital-ai') {
-      targetPath = '/automations/hospital-ai';
-    } else if (page === 'privacy') {
-      targetPath = '/privacy';
-    } else if (page === 'terms') {
-      targetPath = '/terms';
-    } else if (page === 'data-deletion') {
-      targetPath = '/data-deletion';
-    } else if (page === 'accessibility') {
-      targetPath = '/accessibility';
-    } else if (page === '404') {
-      targetPath = '/404';
-    }
-
+    const targetPath = pathFor(page, param);
+    endInitialLoad();
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ page, param }, '', targetPath);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Wait for the page's chunk (normally already prefetched on hover) so the cross-fade lands on
+    // the finished page, never on a loading state.
+    void preloadRoute(page).then(() => withViewTransition(() => {
+      if (page === 'blog-detail' && param) setCurrentBlogSlug(String(param));
+      if (page === 'admin-blog-edit' && param) setEditBlogId(String(param));
+      if (page === 'project' && param !== undefined) setProjectId(Number(param));
+      setCurrentPage(page);
+      // Jump (not smooth-scroll) to the top while the old page is still on screen as a snapshot,
+      // so the new page fades in already at the top instead of scrolling up through itself.
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }));
+    // Move keyboard/screen-reader focus to the new page content.
+    requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
   };
+
+  // Internal <a href="/..."> links anywhere (nav, footer, cards, blog articles) route client-side;
+  // modified clicks (Ctrl/Cmd/Shift/middle) and target=_blank keep native browser behaviour.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname.startsWith('/api/') || /\.[a-z0-9]+$/i.test(url.pathname)) return;
+      if (url.pathname === window.location.pathname && url.hash) return; // in-page anchor
+      e.preventDefault();
+      const route = resolveRoute(url.pathname);
+      navigateRef.current(route.page, route.blogSlug ?? route.editBlogId ?? route.projectId);
+    };
+    // Prefetch a page's chunk the moment the pointer (or keyboard focus) reaches its link.
+    const onIntent = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.('a[href^="/"]') as HTMLAnchorElement | null;
+      if (a) void preloadRoute(resolveRoute(new URL(a.href).pathname).page);
+    };
+    document.addEventListener('click', onClick);
+    document.addEventListener('pointerover', onIntent, { passive: true });
+    document.addEventListener('focusin', onIntent);
+    document.addEventListener('touchstart', onIntent, { passive: true });
+    return () => {
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('pointerover', onIntent);
+      document.removeEventListener('focusin', onIntent);
+      document.removeEventListener('touchstart', onIntent);
+    };
+  }, []);
 
   // 1. Render Admin Protected Routes
   if (isAdminRoute) {
     if (currentPage === 'admin-login') {
       return (
+        <Suspense fallback={<AdminFallback />}>
         <div className="admin-theme min-h-screen bg-slate-50 dark:bg-[#09101E] text-[#334155] dark:text-slate-300">
           <AdminLoginPage onNavigate={(p, param) => navigate(p as Page, param)} darkMode={darkMode} />
         </div>
+        </Suspense>
       );
     }
 
     return (
+      <Suspense fallback={<AdminFallback />}>
       <AdminLayout
         activeTab={
           currentPage === 'admin'
@@ -3427,13 +2454,15 @@ export default function App() {
           <AdminBlogForm blogId={editBlogId} onNavigate={(p, param) => navigate(p as Page, param)} />
         )}
       </AdminLayout>
+      </Suspense>
     );
   }
 
   // 2. Render Public Website Routes (Preserving all existing layout, Header, and Footer)
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0F172A] text-[#334155] dark:text-slate-300 flex flex-col justify-between selection:bg-[#0B192C] selection:text-white transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#0F172A] text-[#334155] dark:text-slate-300 flex flex-col justify-between selection:bg-[#0B192C] selection:text-white dark:selection:bg-blue-500/40 transition-colors duration-300">
       {showIntro && <LogoIntro onComplete={() => setShowIntro(false)} darkMode={darkMode} />}
+      <div className="scroll-progress" aria-hidden="true" />
 
       <div>
         <Nav
@@ -3443,12 +2472,13 @@ export default function App() {
           toggleDarkMode={toggleDarkMode}
         />
 
-        <main id="main-content">
+        <main id="main-content" tabIndex={-1}>
+          <Suspense fallback={<div className="min-h-[70vh]" aria-busy="true" />}>
           {currentPage === 'home' && <HomePage navigate={(p, id) => navigate(p, id)} />}
           {currentPage === 'work' && <WorkPage navigate={(p, id) => navigate(p, id)} />}
           {currentPage === 'project' && <ProjectDetailPage projectId={projectId} navigate={(p, id) => navigate(p, id)} />}
           {currentPage === 'services' && <ServicesPage navigate={(p, id) => navigate(p, id)} />}
-          {currentPage === 'automations' && <AutomationsPage navigate={(p) => navigate(p)} />}
+          {currentPage === 'automations' && <AutomationsPage />}
           {currentPage === 'ai-hiring-agent' && (
             <AiHiringCaseStudyPage navigate={(p, id) => navigate(p, id)} />
           )}
@@ -3465,6 +2495,7 @@ export default function App() {
           {currentPage === 'data-deletion' && <DataDeletionPage navigate={(p) => navigate(p)} />}
           {currentPage === 'accessibility' && <AccessibilityPage navigate={(p) => navigate(p)} />}
           {currentPage === '404' && <NotFoundPage navigate={(p) => navigate(p)} />}
+          </Suspense>
         </main>
       </div>
 

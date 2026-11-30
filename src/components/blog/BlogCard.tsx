@@ -1,6 +1,7 @@
 import React from 'react';
 import { BlogPost } from '../../types/blog';
 import { formatBlogAuthor } from '../../services/blogStorage';
+import { linkClick } from '../../lib/links';
 
 interface BlogCardProps {
   blog: BlogPost;
@@ -17,7 +18,11 @@ export const BlogCard: React.FC<BlogCardProps> = ({ blog, onReadMore, featured =
 
   return (
     <article
-      onClick={() => onReadMore(blog.slug)}
+      // Whole card is clickable; clicks on the inner links are left to those links.
+      onClick={(e) => {
+        if ((e.target as Element).closest('a')) return;
+        onReadMore(blog.slug);
+      }}
       className={`card-hover glimmer rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between group h-full ${
         featured ? 'ring-2 ring-blue-500/20 dark:ring-blue-400/20' : ''
       }`}
@@ -67,11 +72,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({ blog, onReadMore, featured =
           >
             <a
               href={`/blog/${blog.slug}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onReadMore(blog.slug);
-              }}
+              onClick={linkClick(() => onReadMore(blog.slug))}
               className="text-[#0B192C] dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-200 line-clamp-2"
             >
               {blog.title}
@@ -90,7 +91,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({ blog, onReadMore, featured =
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-7 h-7 rounded-full bg-[#0B192C] dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 p-0.5 flex items-center justify-center shrink-0">
                 <img
-                  src="/websoul_logo/favicondark.png"
+                  src="/websoul_logo/mark.webp"
                   alt="Websoul Tech"
                   className="w-full h-full object-contain"
                 />
@@ -102,11 +103,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({ blog, onReadMore, featured =
 
             <a
               href={`/blog/${blog.slug}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onReadMore(blog.slug);
-              }}
+              onClick={linkClick(() => onReadMore(blog.slug))}
               className="text-xs font-mono-tech font-semibold text-[#0B192C] dark:text-blue-400 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1 shrink-0 cursor-pointer"
             >
               Read More →

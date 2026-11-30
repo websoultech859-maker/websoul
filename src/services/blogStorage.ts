@@ -3,16 +3,12 @@
 // Images are uploaded to Cloudinary separately (see src/lib/cloudinary.ts).
 // The Cloudinary CDN URL is stored as the `featuredImage` field in Firestore.
 
-import {
-  collection,
-  doc,
-  getDocs,
-  getDoc,
-  query,
-  orderBy,
-  Timestamp,
-} from 'firebase/firestore';
-import { db } from '../lib/firebase';
+// Firestore (~100 KB gzipped) is loaded on demand: prerendered pages embed their posts, so the
+// SDK is only fetched to refresh data after first paint or inside the admin panel.
+async function firestore() {
+  const [{ db }, fs] = await Promise.all([import('../lib/firebase'), import('firebase/firestore')]);
+  return { db, ...fs };
+}
 import { BlogPost, BlogFormData, BlogStats } from '../types/blog';
 
 const BLOGS_COLLECTION = 'blogs';
@@ -76,10 +72,10 @@ export function formatBlogAuthor(rawAuthor?: string): string {
 }
 
 /** Convert a Firestore document snapshot to a BlogPost, normalizing timestamps. */
-function docToBlogPost(id: string, data: Record<string, unknown>): BlogPost {
+export function docToBlogPost(id: string, data: Record<string, unknown>): BlogPost {
   const toISO = (val: unknown): string => {
     if (!val) return new Date().toISOString();
-    if (val instanceof Timestamp) return val.toDate().toISOString();
+    if (typeof (val as { toDate?: unknown }).toDate === 'function') return (val as { toDate: () => Date }).toDate().toISOString();
     if (typeof val === 'string') return val;
     return new Date().toISOString();
   };
@@ -113,8 +109,31 @@ function docToBlogPost(id: string, data: Record<string, unknown>): BlogPost {
 // We keep a local cache so components can read synchronously after the first load.
 let _cache: BlogPost[] | null = null;
 
-function dispatchUpdate(blogs: BlogPost[]) {
+/** Prerendered pages embed the blog list they were built with; reuse it for an instant first render. */
+if (typeof document !== 'undefined') {
+  const embedded = document.getElementById('__websoul_blogs');
+  if (embedded?.textContent) {
+    try {
+      _cache = JSON.parse(embedded.textContent) as BlogPost[];
+    } catch {
+      /* ignore malformed seed */
+    }
+  }
+}
+
+/** Used by the build-time prerenderer to render blog pages with real data. */
+export function seedBlogCache(blogs: BlogPost[]) {
   _cache = blogs;
+}
+
+/** Featured first, then newest; shared by the home page section and the prerenderer. */
+export function pickLatest(blogs: BlogPost[], limit = 3): BlogPost[] {
+  const published = blogs.filter((b) => b.isPublished);
+  return [...published.filter((b) => b.isFeatured), ...published.filter((b) => !b.isFeatured)].slice(0, limit);
+}
+
+function dispatchUpdate(blogs: BlogPost[]) {
+  _cache = blogs.filter((b) => b.isPublished);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('websoul_blogs_updated', { detail: blogs }));
   }
@@ -149,16 +168,34 @@ async function adminWrite(
 
 // ─── BlogStorageService ────────────────────────────────────────────────────────
 
+const byNewest = (a: BlogPost, b: BlogPost) => String(b.publishDate).localeCompare(String(a.publishDate));
+
+/** Session-checked admin read (drafts included) through /api/blogs. */
+async function adminRead<T>(payload: { action: 'list' | 'get'; id?: string }): Promise<T | null> {
+  try {
+    const res = await fetch('/api/blogs', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export class BlogStorageService {
   /**
-   * Fetch all blogs from Firestore, ordered by publishDate descending.
-   * Seeds initial blogs if the collection is empty.
+   * Published posts only, newest first. Firestore rules expose nothing else to browsers, so the
+   * query must filter on isPublished (sorted here to avoid needing a composite index).
+   * Seeds the initial article if nothing is published yet.
    */
-  public static async getAllBlogs(): Promise<BlogPost[]> {
+  public static async getPublishedBlogs(): Promise<BlogPost[]> {
     try {
-      const col = collection(db, BLOGS_COLLECTION);
-      const q = query(col, orderBy('publishDate', 'desc'));
-      const snapshot = await getDocs(q);
+      const { db, collection, query, where, getDocs } = await firestore();
+      const snapshot = await getDocs(query(collection(db, BLOGS_COLLECTION), where('isPublished', '==', true)));
 
       if (snapshot.empty) {
         const now = new Date().toISOString();
@@ -167,51 +204,46 @@ export class BlogStorageService {
         return fallback;
       }
 
-      const blogs: BlogPost[] = snapshot.docs.map((d) =>
-        docToBlogPost(d.id, d.data() as Record<string, unknown>)
-      );
+      const blogs = snapshot.docs.map((d) => docToBlogPost(d.id, d.data() as Record<string, unknown>)).sort(byNewest);
       _cache = blogs;
       return blogs;
     } catch (e) {
-      console.error('Firestore getAllBlogs error:', e);
-      // Fallback to cache if Firestore is not yet configured
+      console.error('Firestore getPublishedBlogs error:', e);
       return _cache ?? [];
     }
   }
 
-  /** Get cached blogs synchronously (for initial renders before the async load). */
+  /**
+   * Admin panel: every post including drafts, via the authenticated API. Falls back to the
+   * published list if the API is unreachable (e.g. plain `vite dev` without the API routes).
+   */
+  public static async getAllBlogs(): Promise<BlogPost[]> {
+    const data = await adminRead<{ blogs: Array<Record<string, unknown> & { id: string }> }>({ action: 'list' });
+    if (!data) return BlogStorageService.getPublishedBlogs();
+    return data.blogs.map(({ id, ...rest }) => docToBlogPost(id, rest)).sort(byNewest);
+  }
+
+  /** Get cached published blogs synchronously (for initial renders before the async load). */
   public static getCachedBlogs(): BlogPost[] {
     return _cache ?? [];
   }
 
-  public static async getPublishedBlogs(): Promise<BlogPost[]> {
-    const all = await BlogStorageService.getAllBlogs();
-    return all.filter((b) => b.isPublished);
-  }
-
   public static async getLatestPublishedBlogs(limit = 3): Promise<BlogPost[]> {
-    const published = await BlogStorageService.getPublishedBlogs();
-    const featured = published.filter((b) => b.isFeatured);
-    const nonFeatured = published.filter((b) => !b.isFeatured);
-    return [...featured, ...nonFeatured].slice(0, limit);
+    return pickLatest(await BlogStorageService.getPublishedBlogs(), limit);
   }
 
   public static async getBlogBySlug(slug: string): Promise<BlogPost | undefined> {
     const normalized = slug.trim().toLowerCase();
-    const all = await BlogStorageService.getAllBlogs();
-    return all.find((b) => b.slug.toLowerCase() === normalized);
+    const published = await BlogStorageService.getPublishedBlogs();
+    return published.find((b) => b.slug.toLowerCase() === normalized);
   }
 
+  /** Admin panel: one post by id, drafts included. */
   public static async getBlogById(id: string): Promise<BlogPost | undefined> {
-    try {
-      const docRef = doc(db, BLOGS_COLLECTION, id);
-      const snap = await getDoc(docRef);
-      if (!snap.exists()) return undefined;
-      return docToBlogPost(snap.id, snap.data() as Record<string, unknown>);
-    } catch (e) {
-      console.error('Firestore getBlogById error:', e);
-      return _cache?.find((b) => b.id === id);
-    }
+    const data = await adminRead<{ blog: Record<string, unknown> & { id: string } }>({ action: 'get', id });
+    if (!data) return undefined;
+    const { id: docId, ...rest } = data.blog;
+    return docToBlogPost(docId, rest);
   }
 
   public static async isSlugUnique(slug: string, currentBlogId?: string): Promise<boolean> {

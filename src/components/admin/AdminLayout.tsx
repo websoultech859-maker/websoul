@@ -73,7 +73,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           {/* Logo & Brand */}
           <div className="flex items-center gap-3 mb-8 pb-6 border-b border-slate-100 dark:border-slate-800">
             <div className="w-10 h-10 rounded-xl bg-[#0B192C] dark:bg-slate-900 text-white font-bold flex items-center justify-center shadow-md p-1 overflow-hidden border border-slate-700/40">
-              <img src="/websoul_logo/favicondark.png" alt="Websoul Tech" className="w-full h-full object-contain" />
+              <img src="/websoul_logo/mark.webp" alt="Websoul Tech" className="w-full h-full object-contain" />
             </div>
             <div>
               <h2 className="font-bold text-base text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -196,7 +196,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <span className="font-bold text-base text-[#0B192C] dark:text-white font-mono-tech flex items-center gap-2">
                   <div className="w-6 h-6 rounded bg-[#0B192C] dark:bg-slate-900 p-0.5 flex items-center justify-center">
-                    <img src="/websoul_logo/favicondark.png" alt="Websoul Tech" className="w-full h-full object-contain" />
+                    <img src="/websoul_logo/mark.webp" alt="Websoul Tech" className="w-full h-full object-contain" />
                   </div>
                   Websoul Tech Admin
                 </span>

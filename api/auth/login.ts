@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
-import { getJwtSecret } from '../_lib/auth.js';
+import { getJwtSecret, isAllowedOrigin } from '../_lib/auth.js';
+import { clientKey, loginRetryAfter, recordLoginFailure, clearLoginFailures } from '../_lib/rateLimit.js';
 
 interface AdminAccount {
   email: string;
@@ -142,26 +143,6 @@ function createToken(user: AdminAccount): string {
   return `${header}.${payload}.${signature}`;
 }
 
-function isAllowedOrigin(origin: string): boolean {
-  if (!origin) return false;
-
-  // Production websoul domains
-  if (origin === 'https://www.websoul.tech' || origin === 'https://websoul.tech') {
-    return true;
-  }
-
-  // Websoul Vercel preview and staging deployments only (e.g. websoul.vercel.app, websoul-git-*.vercel.app)
-  if (/^https:\/\/websoul(-[a-z0-9_-]+)?\.vercel\.app$/i.test(origin)) {
-    return true;
-  }
-
-  // Local development
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
-    return true;
-  }
-
-  return false;
-}
 
 function setCorsHeaders(req: VercelRequest, res: VercelResponse): boolean {
   const origin = req.headers.origin || '';
@@ -181,7 +162,7 @@ function setCorsHeaders(req: VercelRequest, res: VercelResponse): boolean {
   return allowed;
 }
 
-export default function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
   const isAllowed = setCorsHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
@@ -190,6 +171,18 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  // Browsers always send Origin on POST; refusing foreign origins blocks login CSRF.
+  if (!isAllowed) {
+    return res.status(403).json({ error: 'Forbidden origin.' });
+  }
+
+  const attemptKey = clientKey(req);
+  const retryAfter = await loginRetryAfter(attemptKey);
+  if (retryAfter > 0) {
+    res.setHeader('Retry-After', String(retryAfter));
+    return res.status(429).json({ error: `Too many failed sign-in attempts. Try again in ${Math.ceil(retryAfter / 60)} minute(s).` });
   }
 
   try {
@@ -221,9 +214,11 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       : verifyPassword(String(password), DUMMY_SCRYPT_HASH);
 
     if (!matchedAdmin || !isPasswordValid) {
+      await recordLoginFailure(attemptKey);
       return res.status(401).json({ error: 'Invalid admin credentials. Please check email or password.' });
     }
 
+    await clearLoginFailures(attemptKey);
     const token = createToken(matchedAdmin);
     const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
 

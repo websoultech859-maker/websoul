@@ -1,54 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
+import { pathFor, linkClick } from '../lib/links';
+import { Reveal, AnimatedStat } from '../motion';
 
-function Reveal({
-  children,
-  className = '',
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
-  const elementRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const element = elementRef.current;
-    if (!element) return;
-
-    if (!('IntersectionObserver' in window)) {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08 }
-    );
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={elementRef}
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(24px)',
-        transition: `opacity 650ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform 650ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
 
 const UI_SCREENS = [
   {
@@ -463,7 +416,7 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                     <div
                       className={`text-4xl sm:text-5xl font-extrabold font-mono-tech ${metric.highlightColor} tracking-tight`}
                     >
-                      {metric.value}
+                      <AnimatedStat value={metric.value} />
                     </div>
                     <div
                       className="mt-3 text-base sm:text-lg font-bold text-[#0B192C] dark:text-white"
@@ -1100,13 +1053,13 @@ export function AiHiringCaseStudyPage({ navigate }: AiHiringCaseStudyPageProps) 
                     </svg>
                   </a>
 
-                  <button
-                    type="button"
-                    onClick={() => navigate('automations')}
+                  <a
+                    href={pathFor('automations')}
+                    onClick={linkClick(() => navigate('automations'))}
                     className="inline-flex items-center gap-2 text-xs font-mono-tech text-slate-400 hover:text-white transition-colors cursor-pointer py-2 px-3"
                   >
                     <span>← View More Automations</span>
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>

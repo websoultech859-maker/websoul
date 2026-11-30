@@ -201,6 +201,8 @@ export default defineConfig(({ mode }) => {
       react(),
       authDevPlugin(env),
     ],
+    // The manifest lets scripts/prerender.mjs add <link rel="modulepreload"> for each page's chunk.
+    build: { manifest: true },
     server: {
       watch: {
         ignored: ['**/*.rar', '**/*.zip', '**/*.7z', '**/*.tar.gz', '**/.git/**']

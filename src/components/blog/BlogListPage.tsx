@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { pathFor, linkClick } from '../../lib/links';
 import { BlogPost } from '../../types/blog';
 import { BlogStorageService, formatBlogAuthor } from '../../services/blogStorage';
 import { BlogCard } from './BlogCard';
@@ -18,8 +19,7 @@ const CATEGORIES = [
 ];
 
 export const BlogListPage: React.FC<BlogListPageProps> = ({ onNavigate }) => {
-  const [blogs, setBlogs] = useState<BlogPost[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [blogs, setBlogs] = useState<BlogPost[]>(() => BlogStorageService.getCachedBlogs().filter((b) => b.isPublished));
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -27,7 +27,6 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ onNavigate }) => {
     // Initial async load from Firestore
     BlogStorageService.getPublishedBlogs().then((data) => {
       setBlogs(data);
-      setIsLoading(false);
     });
 
     const handleUpdate = (e: Event) => {
@@ -197,7 +196,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ onNavigate }) => {
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-[#0B192C] dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 flex items-center justify-center shrink-0">
                     <img
-                      src="/websoul_logo/favicondark.png"
+                      src="/websoul_logo/mark.webp"
                       alt="Websoul Tech"
                       className="w-full h-full object-contain"
                     />
@@ -290,18 +289,20 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ onNavigate }) => {
             We build custom React & Next.js applications with sub-second load times and automated technical SEO.
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => onNavigate('contact')}
+            <a
+              href={pathFor('contact')}
+              onClick={linkClick(() => onNavigate('contact'))}
               className="px-6 py-3 rounded-xl bg-white text-[#0B192C] hover:bg-slate-100 font-bold text-xs sm:text-sm font-mono-tech transition-all shadow-md cursor-pointer"
             >
               Get a Fixed-Price Quote →
-            </button>
-            <button
-              onClick={() => onNavigate('work')}
+            </a>
+            <a
+              href={pathFor('work')}
+              onClick={linkClick(() => onNavigate('work'))}
               className="px-6 py-3 rounded-xl border border-white/30 hover:bg-white/10 text-white font-medium text-xs sm:text-sm font-mono-tech transition-all cursor-pointer"
             >
               View Client Case Studies
-            </button>
+            </a>
           </div>
         </div>
       </section>

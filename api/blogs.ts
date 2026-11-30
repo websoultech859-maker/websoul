@@ -88,6 +88,15 @@ function cleanId(v: unknown): string {
   return id;
 }
 
+/** Firestore Timestamps → ISO strings so the admin client gets plain JSON. */
+function plain(data: Json): Json {
+  const out: Json = {};
+  for (const [k, v] of Object.entries(data)) {
+    out[k] = v && typeof (v as { toDate?: unknown }).toDate === 'function' ? (v as { toDate: () => Date }).toDate().toISOString() : v;
+  }
+  return out;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const session = requireAdmin(req, res);
   if (!session) return;
@@ -103,6 +112,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const snap = await col.where('slug', '==', slug).limit(5).get();
       return snap.docs.some((d) => d.id !== exceptId);
     };
+
+    // Reads that include drafts. Firestore rules only expose published posts to browsers,
+    // so the admin panel lists and opens drafts through this session-checked route.
+    if (action === 'list') {
+      const snap = await col.get();
+      return res.status(200).json({ blogs: snap.docs.map((d) => ({ id: d.id, ...plain(d.data()) })) });
+    }
+    if (action === 'get') {
+      const snap = await col.doc(cleanId(body?.id)).get();
+      if (!snap.exists) return res.status(404).json({ error: 'Blog not found.' });
+      return res.status(200).json({ blog: { id: snap.id, ...plain(snap.data() || {}) } });
+    }
 
     if (action === 'create' || action === 'update') {
       const blog = cleanBlog(body?.data);

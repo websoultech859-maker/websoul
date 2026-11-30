@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { pathFor, linkClick } from '../../lib/links';
 import { BlogPost } from '../../types/blog';
-import { BlogStorageService } from '../../services/blogStorage';
+import { BlogStorageService, pickLatest } from '../../services/blogStorage';
 import { BlogCard } from './BlogCard';
 
 interface LatestBlogsSectionProps {
@@ -8,17 +9,13 @@ interface LatestBlogsSectionProps {
 }
 
 export const LatestBlogsSection: React.FC<LatestBlogsSectionProps> = ({ onNavigate }) => {
-  const [latestBlogs, setLatestBlogs] = useState<BlogPost[]>([]);
+  const [latestBlogs, setLatestBlogs] = useState<BlogPost[]>(() => pickLatest(BlogStorageService.getCachedBlogs(), 3));
 
   useEffect(() => {
     BlogStorageService.getLatestPublishedBlogs(3).then(setLatestBlogs);
 
     const handleUpdate = (e: Event) => {
-      const updated = (e as CustomEvent<BlogPost[]>).detail || [];
-      const published = updated.filter((b) => b.isPublished);
-      const featured = published.filter((b) => b.isFeatured);
-      const nonFeatured = published.filter((b) => !b.isFeatured);
-      setLatestBlogs([...featured, ...nonFeatured].slice(0, 3));
+      setLatestBlogs(pickLatest((e as CustomEvent<BlogPost[]>).detail || [], 3));
     };
     window.addEventListener('websoul_blogs_updated', handleUpdate);
     return () => window.removeEventListener('websoul_blogs_updated', handleUpdate);
@@ -42,12 +39,13 @@ export const LatestBlogsSection: React.FC<LatestBlogsSectionProps> = ({ onNaviga
             Latest from our blog.
           </h2>
         </div>
-        <button
-          onClick={() => onNavigate('blog')}
+        <a
+          href={pathFor('blog')}
+          onClick={linkClick(() => onNavigate('blog'))}
           className="hidden sm:inline-flex items-center gap-2 text-sm text-[#0B192C] dark:text-blue-400 hover:underline font-mono-tech font-semibold link-underline cursor-pointer shrink-0"
         >
           View all articles →
-        </button>
+        </a>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
@@ -63,12 +61,13 @@ export const LatestBlogsSection: React.FC<LatestBlogsSectionProps> = ({ onNaviga
 
       {/* Mobile CTA */}
       <div className="mt-8 text-center sm:hidden">
-        <button
-          onClick={() => onNavigate('blog')}
+        <a
+          href={pathFor('blog')}
+          onClick={linkClick(() => onNavigate('blog'))}
           className="w-full py-3.5 px-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0B192C] dark:text-white font-mono-tech font-semibold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer"
         >
           View All Blogs →
-        </button>
+        </a>
       </div>
     </section>
   );

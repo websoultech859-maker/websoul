@@ -3,97 +3,122 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/websoul_logo/favicondark.png" />
-  <link rel="shortcut icon" type="image/png" href="/websoul_logo/favicondark.png" />
-  <link rel="apple-touch-icon" href="/websoul_logo/favicondark.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0B192C" />
+  <!-- Apply the saved/system theme before first paint so dark-mode visitors never see a white flash. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('websoul_theme');
+        var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F172A" />
 
-  <!-- Technical SEO & Crawling -->
-  <title>Websoul — Custom Web Development & Design Agency for Growing Businesses</title>
+  <!-- Technical SEO & Crawling (per-route values are rewritten by scripts/prerender.mjs) -->
+  <title>Websoul — Web Development, AI Automation & Digital Solutions Agency</title>
   <meta name="description"
-    content="Websoul is a premier web development company crafting high-performing React & Next.js websites, custom web applications, e-commerce storefronts, and responsive digital products." />
-  <meta name="keywords"
-    content="web development company, web development agency, website development, custom web development, React.js development, Next.js development, responsive website design, web applications" />
+    content="Websoul builds fast websites, web applications, AI automations and integrations for startups and growing businesses. Custom-built, no templates, reply within 24 hours." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://www.websoul.tech/" />
+  <link rel="alternate" type="text/plain" title="LLM summary" href="https://www.websoul.tech/llms.txt" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
-  <!-- Preconnect & Performance Optimizations -->
+  <!-- Fonts: preconnect + non-render-blocking stylesheet (was a CSS @import chain) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" />
 
   <!-- Open Graph / Facebook / LinkedIn -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.websoul.tech/" />
-  <meta property="og:site_name" content="Websoul.tech" />
+  <meta property="og:site_name" content="Websoul" />
   <meta property="og:locale" content="en_US" />
-  <meta property="og:title" content="Websoul — Custom Web Development & Design Agency" />
+  <meta property="og:title" content="Websoul — Web Development, AI Automation & Digital Solutions Agency" />
   <meta property="og:description"
-    content="Build fast, scalable, high-converting web applications and websites with Websoul. Expert React, Next.js, and modern full-stack web engineering." />
-  <meta property="og:image" content="https://www.websoul.tech/websoul_logo/header_logo-removebg-preview.png" />
-  <meta property="og:image:alt" content="Websoul Tech Logo" />
+    content="Websoul builds fast websites, web applications, AI automations and integrations for startups and growing businesses." />
+  <meta property="og:image" content="https://www.websoul.tech/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Websoul — websites, web apps and AI automation" />
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://www.websoul.tech/" />
-  <meta name="twitter:title" content="Websoul — Custom Web Development & Design Agency" />
+  <meta name="twitter:title" content="Websoul — Web Development, AI Automation & Digital Solutions Agency" />
   <meta name="twitter:description"
-    content="Build fast, scalable, high-converting web applications and websites with Websoul. Expert React, Next.js, and modern full-stack web engineering." />
-  <meta name="twitter:image" content="https://www.websoul.tech/websoul_logo/header_logo-removebg-preview.png" />
+    content="Websoul builds fast websites, web applications, AI automations and integrations for startups and growing businesses." />
+  <meta name="twitter:image" content="https://www.websoul.tech/og-image.png" />
 
-  <!-- Structured Data (JSON-LD) -->
+  <!-- Site-wide structured data. Route-specific JSON-LD is added per page (data-route-jsonld). -->
   <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "https://www.websoul.tech/#organization",
-            "name": "Websoul",
-            "url": "https://www.websoul.tech/",
-            "logo": "https://www.websoul.tech/websoul_logo/header_logo-removebg-preview.png",
-            "description": "Websoul is a modern web development and design agency specializing in React, Next.js, e-commerce, and full-stack web applications.",
-            "email": "contact@websoul.tech",
-            "sameAs": [
-              "https://github.com/websoultech859-maker",
-              "https://www.upwork.com/freelancers/~01d7d412bcc5a680b1",
-              "https://www.linkedin.com/company/websoultech/"
-            ]
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": ["Organization", "ProfessionalService"],
+          "@id": "https://www.websoul.tech/#organization",
+          "name": "Websoul",
+          "alternateName": ["Websoul Tech", "websoul.tech"],
+          "url": "https://www.websoul.tech/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.websoul.tech/icon-512.png",
+            "width": 512,
+            "height": 512
           },
-          {
-            "@type": "WebSite",
-            "@id": "https://www.websoul.tech/#website",
-            "url": "https://www.websoul.tech/",
-            "name": "Websoul",
-            "description": "Custom Web Development & Design Agency for Growing Businesses",
-            "publisher": {
-              "@id": "https://www.websoul.tech/#organization"
-            },
-            "inLanguage": "en-US"
-          },
-          {
-            "@type": "ProfessionalService",
-            "@id": "https://www.websoul.tech/#service",
-            "name": "Websoul Web Development & Design",
-            "url": "https://www.websoul.tech/",
-            "logo": "https://www.websoul.tech/websoul_logo/header_logo-removebg-preview.png",
-            "image": "https://www.websoul.tech/websoul_logo/header_logo-removebg-preview.png",
-            "description": "Professional web development, custom UI/UX design, Next.js e-commerce engineering, and full-stack web application development.",
-            "priceRange": "$$",
+          "image": "https://www.websoul.tech/og-image.png",
+          "description": "Websoul is a web development and AI automation agency that builds custom websites, web applications, e-commerce storefronts, AI chatbots and workflow automations for startups and growing businesses.",
+          "slogan": "We build digital solutions that move businesses forward.",
+          "email": "contact@websoul.tech",
+          "priceRange": "$$",
+          "areaServed": "Worldwide",
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "sales",
             "email": "contact@websoul.tech",
-            "areaServed": "Global",
-            "knowsAbout": [
-              "Web Development",
-              "React.js Development",
-              "Next.js Development",
-              "E-commerce Engineering",
-              "UI/UX Design",
-              "Full-Stack Web Applications"
-            ]
-          }
-        ]
-      }
-    </script>
+            "url": "https://www.websoul.tech/contact",
+            "availableLanguage": ["English"]
+          },
+          "knowsAbout": [
+            "Web Development",
+            "React.js Development",
+            "Next.js Development",
+            "Full-Stack Web Applications",
+            "E-commerce Development",
+            "UI/UX Design",
+            "AI Automation",
+            "AI Chatbots and Agents",
+            "n8n Workflow Automation",
+            "API Integrations",
+            "Technical SEO"
+          ],
+          "sameAs": [
+            "https://github.com/websoultech859-maker",
+            "https://www.upwork.com/freelancers/~01d7d412bcc5a680b1",
+            "https://www.linkedin.com/company/websoultech/"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://www.websoul.tech/#website",
+          "url": "https://www.websoul.tech/",
+          "name": "Websoul",
+          "description": "Web development, AI automation and digital solutions for growing businesses",
+          "publisher": { "@id": "https://www.websoul.tech/#organization" },
+          "inLanguage": "en-US"
+        }
+      ]
+    }
+  </script>
   <!-- Google Analytics 4: not loaded when the browser sends Global Privacy Control / Do Not Track,
        or the visitor turned analytics off on /privacy. Google signals and ad personalization are off. -->
   <script>
@@ -109,7 +134,8 @@
       s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
       document.head.appendChild(s);
       gtag('js', new Date());
-      gtag('config', id, { page_path: window.location.pathname, allow_google_signals: false, allow_ad_personalization_signals: false });
+      // send_page_view: false — the app reports each route itself (src/lib/analytics.ts), avoiding a double count on landing.
+      gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
     })();
   </script>
 </head>

@@ -20,8 +20,8 @@ declare global {
 export function trackPageView(url: string, title?: string) {
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('event', 'page_view', {
-      page_location: window.location.href,
-      page_path: url,
+      page_location: window.location.href, // full URL keeps utm_*/gclid campaign attribution
+      page_path: new URL(url, window.location.origin).pathname,
       page_title: title || document.title,
       send_to: GA_MEASUREMENT_ID,
     });

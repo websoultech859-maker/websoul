@@ -1,4 +1,3 @@
-import React from 'react';
 
 const automationProjects = [
   {
@@ -36,11 +35,8 @@ const automationProjects = [
   },
 ];
 
-export function AutomationsPage({
-  navigate,
-}: {
-  navigate: (page: any, id?: number) => void;
-}) {
+// Cards are plain links; the app's global link handler routes them client-side.
+export function AutomationsPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-[#0F172A] pt-24 sm:pt-32 pb-16 sm:pb-20 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
@@ -85,10 +81,7 @@ export function AutomationsPage({
               >
                 <a
                   href={project.route}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(project.page);
-                  }}
+                  // Plain link: the app's global link handler routes it client-side.
                   className="block w-full text-left cursor-pointer flex-1 flex flex-col justify-between"
                   aria-label={`View ${project.title} automation case study`}
                 >

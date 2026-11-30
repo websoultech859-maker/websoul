@@ -1,0 +1,45 @@
+# Websoul
+
+> Websoul (websoul.tech) is a web development and AI automation agency. It designs and builds custom websites, web applications, headless e-commerce stores, AI chatbots and agents, and workflow automations for startups and growing businesses worldwide. Every project is custom-built (no templates). Contact: contact@websoul.tech; replies within 24 hours.
+
+Key facts:
+- Services: AI automation, AI chatbots and agentic AI, website design and development, e-commerce, web app development, maintenance and support.
+- Stack: Next.js, React, TypeScript, Tailwind CSS, Node.js, PostgreSQL, MongoDB, Supabase, Stripe, Sanity CMS, Vercel, and automation platforms n8n, Make and Zapier.
+- Typical timelines: a focused website or automation takes 2–3 weeks; custom SaaS apps, integrations and full-stack e-commerce take 4–8 weeks.
+- Process: Discover, Design, Build, Launch, Grow.
+- Proposals: a detailed proposal and fixed timeline within 24 hours of an enquiry.
+
+## Services
+
+- [Services overview](https://www.websoul.tech/services): all six service lines with what each includes
+- [Contact and project enquiries](https://www.websoul.tech/contact): contact form, email and meeting booking
+- [About Websoul](https://www.websoul.tech/about): who we are and how we work
+
+## Automation case studies
+
+- [PayloadPipe](https://www.websoul.tech/automations/payloadpipe): Google Ads, Meta, website-form and Stripe leads validated, cleaned, de-duplicated and delivered to a CRM; verified with 59 live checks
+- [Hospital AI](https://www.websoul.tech/automations/hospital-ai): WhatsApp and SMS assistant that books appointments, sends reminders and collects ratings for clinics, with a front-desk dashboard and multi-clinic owner console; verified with 57 end-to-end checks
+- [AI Hiring Agent](https://www.websoul.tech/automations/ai-hiring-agent): recruitment platform running voice interviews, real-time computer-vision proctoring and automated candidate evaluation
+- [All automation projects](https://www.websoul.tech/automations)
+
+## Web projects
+
+- [Portfolio](https://www.websoul.tech/work): all client projects
+- [Fulfillment Ink](https://www.websoul.tech/project/1): order fulfillment and logistics dashboard with rate estimates, order tracking and customer accounts
+- [Family Dashboard](https://www.websoul.tech/project/2): family routine, chore and habit tracking web app
+- [Leo's Steam Wash](https://www.websoul.tech/project/3): steam car-detailing website in Edinburgh with tiered pricing and online booking
+- [Hunting Blogs](https://www.websoul.tech/project/4): fast, SEO-ready blog and content platform
+- [MotosVin Report](https://www.websoul.tech/project/5): automated VIN lookups with tiered vehicle-history report packages
+- [Unilet Advisor](https://www.websoul.tech/project/6): student housing reviews with property search
+
+## Guides
+
+- [Blog](https://www.websoul.tech/blog): guides on website costs, web development, automation and online growth
+- [How much does a business website cost in 2026?](https://www.websoul.tech/blog/how-much-does-a-business-website-cost-in-2026-a-complete-pricing-guide)
+- [10 signs your business needs a new website](https://www.websoul.tech/blog/10-signs-your-business-needs-a-new-website)
+
+## Optional
+
+- [Privacy policy](https://www.websoul.tech/privacy)
+- [Terms of service](https://www.websoul.tech/terms)
+- [Accessibility statement](https://www.websoul.tech/accessibility)

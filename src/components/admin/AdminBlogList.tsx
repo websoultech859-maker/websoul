@@ -10,7 +10,6 @@ interface AdminBlogListProps {
 export const AdminBlogList: React.FC<AdminBlogListProps> = ({ onNavigate }) => {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Published' | 'Draft'>('All');
@@ -70,23 +69,17 @@ export const AdminBlogList: React.FC<AdminBlogListProps> = ({ onNavigate }) => {
   }, [blogs, categoryFilter, statusFilter, featuredFilter, searchQuery]);
 
   const handleTogglePublish = async (id: string) => {
-    setActionLoadingId(id);
     await BlogStorageService.togglePublish(id);
-    setActionLoadingId(null);
   };
 
   const handleToggleFeatured = async (id: string) => {
-    setActionLoadingId(id);
     await BlogStorageService.toggleFeatured(id);
-    setActionLoadingId(null);
   };
 
   const confirmDelete = async () => {
     if (blogToDelete) {
-      setActionLoadingId(blogToDelete.id);
       await BlogStorageService.deleteBlog(blogToDelete.id);
       setBlogToDelete(null);
-      setActionLoadingId(null);
     }
   };
 

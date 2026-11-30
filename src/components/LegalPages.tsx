@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { pathFor, linkClick } from '../lib/links';
 import { GA_MEASUREMENT_ID } from '../lib/analytics';
 
 const EFFECTIVE_DATE = 'October 29, 2026';
@@ -83,10 +84,14 @@ function LegalLayout({
         </div>
 
         <div className="mt-14 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <button type="button" onClick={() => navigate('privacy')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Privacy Policy</button>
-          <button type="button" onClick={() => navigate('terms')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Terms of Service</button>
-          <button type="button" onClick={() => navigate('data-deletion')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Data deletion</button>
-          <button type="button" onClick={() => navigate('accessibility')} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Accessibility</button>
+          <a
+href={pathFor('privacy')} onClick={linkClick(() => navigate('privacy'))} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Privacy Policy</a>
+          <a
+href={pathFor('terms')} onClick={linkClick(() => navigate('terms'))} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Terms of Service</a>
+          <a
+href={pathFor('data-deletion')} onClick={linkClick(() => navigate('data-deletion'))} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Data deletion</a>
+          <a
+href={pathFor('accessibility')} onClick={linkClick(() => navigate('accessibility'))} className="text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white cursor-pointer">Accessibility</a>
         </div>
       </div>
     </div>
@@ -158,9 +163,10 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
             automations, and we run automation services for our clients, such as PayloadPipe (delivering leads from ads and forms to a
             CRM), our AI Hiring Agent (interview scheduling and AI-assisted screening) and Hospital AI (a WhatsApp and SMS appointment
             assistant and dashboard for clinics). Our current automations are listed on our{' '}
-            <button type="button" onClick={() => navigate('automations')} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
+            <a
+href={pathFor('automations')} onClick={linkClick(() => navigate('automations'))} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
               Automations page
-            </button>
+            </a>
             .
           </p>
           <p>
@@ -327,9 +333,10 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
           </p>
           <p>
             We handle this data in line with the platform terms that apply to it. To ask for this data to be deleted, see our{' '}
-            <button type="button" onClick={() => navigate('data-deletion')} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
+            <a
+href={pathFor('data-deletion')} onClick={linkClick(() => navigate('data-deletion'))} className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer">
               data deletion instructions
-            </button>
+            </a>
             .
           </p>
         </>

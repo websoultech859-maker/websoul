@@ -2,55 +2,58 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains; preload"
-        }
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" }
       ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/(.*)\\.(webp|png|jpg|jpeg|svg|ico)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
     }
   ],
   "redirects": [
-    {
-      "source": "/payloadpipe",
-      "destination": "/automations/payloadpipe",
-      "permanent": true
-    },
+    { "source": "/payloadpipe", "destination": "/automations/payloadpipe", "permanent": true },
+    { "source": "/projects", "destination": "/work", "permanent": true },
+    { "source": "/projects/:id", "destination": "/project/:id", "permanent": true },
+    { "source": "/case-studies/ai-hiring-agent", "destination": "/automations/ai-hiring-agent", "permanent": true },
+    { "source": "/case-studies/hospital-ai", "destination": "/automations/hospital-ai", "permanent": true },
+    { "source": "/privacy-policy", "destination": "/privacy", "permanent": true },
+    { "source": "/terms-of-service", "destination": "/terms", "permanent": true },
+    { "source": "/index", "destination": "/", "permanent": true },
+    { "source": "/websoul_logo/header_logo-removebg-preview.png", "destination": "/og-image.png", "permanent": true },
+    { "source": "/websoul_logo/favicondark.png", "destination": "/icon-192.png", "permanent": true },
+    { "source": "/favicon.png", "destination": "/favicon-32.png", "permanent": true },
     {
       "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "websoul.tech"
-        }
-      ],
+      "has": [{ "type": "host", "value": "websoul.tech" }],
       "destination": "https://www.websoul.tech/:path*",
       "permanent": true
     }
   ],
   "rewrites": [
-    {
-      "source": "/((?!.*\\..*).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/admin", "destination": "/app-shell.html" },
+    { "source": "/admin/:path*", "destination": "/app-shell.html" },
+    { "source": "/blog/:slug", "destination": "/app-shell.html" }
   ]
 }

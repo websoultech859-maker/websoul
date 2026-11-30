@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { pathFor, linkClick } from '../../lib/links';
 import { BlogPost } from '../../types/blog';
-import { BlogStorageService, pickLatest } from '../../services/blogStorage';
+import { BlogStorageService, pickLatest, isSeededFromPage } from '../../services/blogStorage';
 import { BlogCard } from './BlogCard';
 
 interface LatestBlogsSectionProps {
@@ -12,7 +12,8 @@ export const LatestBlogsSection: React.FC<LatestBlogsSectionProps> = ({ onNaviga
   const [latestBlogs, setLatestBlogs] = useState<BlogPost[]>(() => pickLatest(BlogStorageService.getCachedBlogs(), 3));
 
   useEffect(() => {
-    BlogStorageService.getLatestPublishedBlogs(3).then(setLatestBlogs);
+    // Prerendered pages embed the posts; only fetch when this page load had none.
+    if (!isSeededFromPage()) BlogStorageService.getLatestPublishedBlogs(3).then(setLatestBlogs);
 
     const handleUpdate = (e: Event) => {
       setLatestBlogs(pickLatest((e as CustomEvent<BlogPost[]>).detail || [], 3));

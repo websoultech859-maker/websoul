@@ -20,7 +20,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const ssrEntry = path.join(root, 'dist-ssr', 'entry-server.js');
 const SITE = 'https://www.websoul.tech';
-const FIRESTORE_PROJECT = 'websoul-d4cd8';
 
 const ssr = await import(pathToFileURL(ssrEntry).href);
 // Split pages must be loaded before renderToString can render them synchronously.
@@ -45,46 +44,10 @@ function modulePreloads(pageName) {
 const template = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
 if (!template.includes('<div id="root"></div>')) throw new Error('prerender: #root placeholder not found in dist/index.html');
 
-// ─── Blog posts (public Firestore REST read; rules allow reads on /blogs) ──────
-function decode(value) {
-  if (!value || typeof value !== 'object') return undefined;
-  if ('stringValue' in value) return value.stringValue;
-  if ('booleanValue' in value) return value.booleanValue;
-  if ('integerValue' in value) return Number(value.integerValue);
-  if ('doubleValue' in value) return value.doubleValue;
-  if ('timestampValue' in value) return value.timestampValue;
-  if ('nullValue' in value) return null;
-  if ('arrayValue' in value) return (value.arrayValue.values || []).map(decode);
-  if ('mapValue' in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k, v]) => [k, decode(v)]));
-  return undefined;
-}
-
-async function fetchBlogs() {
-  // Firestore rules only allow reading published posts, so the query must filter on isPublished
-  // (an unfiltered collection list is denied). Sorting happens below to avoid a composite index.
-  const url = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT}/databases/(default)/documents:runQuery`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: 'blogs' }],
-        where: { fieldFilter: { field: { fieldPath: 'isPublished' }, op: 'EQUAL', value: { booleanValue: true } } },
-      },
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`Firestore REST ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const rows = await res.json();
-  return rows
-    .filter((r) => r.document)
-    .map(({ document: d }) => ssr.docToBlogPost(d.name.split('/').pop(), Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, decode(v)]))))
-    .sort((a, b) => String(b.publishDate).localeCompare(String(a.publishDate)));
-}
-
+// ─── Blog posts (same published-only REST query the browser uses) ────────────
 let blogs = [];
 try {
-  blogs = await fetchBlogs();
+  blogs = await ssr.fetchPublishedFromFirestore();
   console.log(`[prerender] fetched ${blogs.length} blog posts`);
 } catch (e) {
   // Never fail a deploy because Firestore is unreachable: blog pages fall back to the SPA shell.
@@ -153,7 +116,9 @@ for (const route of routes) {
     seed = published.map((b) => (b.id === route.blog.id ? b : summary(b)));
   } else {
     meta = ssr.pageMeta(resolved.page, resolved.projectId);
-    if (route.path === '/' || route.path === '/blog') seed = published.map(summary);
+    // Every page carries post summaries (~3 KB) so the home page's "latest posts" and client-side
+    // navigation to /blog never need a network request.
+    seed = published.map(summary);
   }
   const file = outFile(route.path);
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -162,7 +127,7 @@ for (const route of routes) {
   sitemapEntries.push(`  <url>\n    <loc>${SITE}${route.path === '/' ? '/' : route.path}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${route.changefreq}</changefreq>\n    <priority>${route.priority.toFixed(1)}</priority>\n  </url>`);
 }
 
-await fs.writeFile(path.join(dist, '404.html'), page('/404', ssr.NOT_FOUND_META));
+await fs.writeFile(path.join(dist, '404.html'), page('/404', ssr.NOT_FOUND_META, published.map(summary)));
 await fs.writeFile(
   path.join(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries.join('\n')}\n</urlset>\n`

@@ -35,6 +35,8 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
     const cached = deriveView(BlogStorageService.getCachedBlogs(), slug);
     setView(cached);
     setIsLoading(!cached.blog?.content);
+    // The full article is already here (embedded at build time or fetched earlier): no request needed.
+    if (cached.blog?.content) return;
     let cancelled = false;
     BlogStorageService.getPublishedBlogs().then((allBlogs) => {
       if (cancelled) return;

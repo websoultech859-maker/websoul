@@ -3,13 +3,55 @@
 // Images are uploaded to Cloudinary separately (see src/lib/cloudinary.ts).
 // The Cloudinary CDN URL is stored as the `featuredImage` field in Firestore.
 
-// Firestore (~100 KB gzipped) is loaded on demand: prerendered pages embed their posts, so the
-// SDK is only fetched to refresh data after first paint or inside the admin panel.
-async function firestore() {
-  const [{ db }, fs] = await Promise.all([import('../lib/firebase'), import('firebase/firestore')]);
-  return { db, ...fs };
-}
 import { BlogPost, BlogFormData, BlogStats } from '../types/blog';
+
+// Public reads use Firestore's REST API directly: one small HTTPS request instead of the ~180 KB
+// Firebase SDK and its long-lived connection. Rules only allow reading published posts, so the
+// query must filter on isPublished (results are sorted here to avoid needing a composite index).
+const FIRESTORE_RUN_QUERY =
+  'https://firestore.googleapis.com/v1/projects/websoul-d4cd8/databases/(default)/documents:runQuery';
+
+type FirestoreValue = Record<string, unknown>;
+function decodeValue(value: FirestoreValue | undefined): unknown {
+  if (!value || typeof value !== 'object') return undefined;
+  if ('stringValue' in value) return value.stringValue;
+  if ('booleanValue' in value) return value.booleanValue;
+  if ('integerValue' in value) return Number(value.integerValue);
+  if ('doubleValue' in value) return value.doubleValue;
+  if ('timestampValue' in value) return value.timestampValue;
+  if ('nullValue' in value) return null;
+  if ('arrayValue' in value) return ((value.arrayValue as { values?: FirestoreValue[] }).values || []).map(decodeValue);
+  if ('mapValue' in value) {
+    const fields = (value.mapValue as { fields?: Record<string, FirestoreValue> }).fields || {};
+    return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decodeValue(v)]));
+  }
+  return undefined;
+}
+
+/** Published posts straight from Firestore (also used by scripts/prerender.mjs at build time). */
+export async function fetchPublishedFromFirestore(): Promise<BlogPost[]> {
+  const res = await fetch(FIRESTORE_RUN_QUERY, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: BLOGS_COLLECTION }],
+        where: { fieldFilter: { field: { fieldPath: 'isPublished' }, op: 'EQUAL', value: { booleanValue: true } } },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Firestore REST ${res.status}`);
+  const rows = (await res.json()) as Array<{ document?: { name: string; fields?: Record<string, FirestoreValue> } }>;
+  return rows
+    .filter((r) => r.document)
+    .map(({ document: d }) =>
+      docToBlogPost(
+        d!.name.split('/').pop() as string,
+        Object.fromEntries(Object.entries(d!.fields || {}).map(([k, v]) => [k, decodeValue(v)]))
+      )
+    )
+    .sort((a, b) => String(b.publishDate).localeCompare(String(a.publishDate)));
+}
 
 const BLOGS_COLLECTION = 'blogs';
 
@@ -108,6 +150,9 @@ export function docToBlogPost(id: string, data: Record<string, unknown>): BlogPo
 // ─── In-memory cache + event system ───────────────────────────────────────────
 // We keep a local cache so components can read synchronously after the first load.
 let _cache: BlogPost[] | null = null;
+/** True when this page load came with posts embedded by the prerenderer. */
+let seededFromPage = false;
+export const isSeededFromPage = () => seededFromPage;
 
 /** Prerendered pages embed the blog list they were built with; reuse it for an instant first render. */
 if (typeof document !== 'undefined') {
@@ -115,6 +160,7 @@ if (typeof document !== 'undefined') {
   if (embedded?.textContent) {
     try {
       _cache = JSON.parse(embedded.textContent) as BlogPost[];
+      seededFromPage = true;
     } catch {
       /* ignore malformed seed */
     }
@@ -194,17 +240,15 @@ export class BlogStorageService {
    */
   public static async getPublishedBlogs(): Promise<BlogPost[]> {
     try {
-      const { db, collection, query, where, getDocs } = await firestore();
-      const snapshot = await getDocs(query(collection(db, BLOGS_COLLECTION), where('isPublished', '==', true)));
+      const blogs = await fetchPublishedFromFirestore();
 
-      if (snapshot.empty) {
+      if (blogs.length === 0) {
         const now = new Date().toISOString();
         const fallback = INITIAL_BLOGS.map((b) => ({ ...b, createdAt: now, updatedAt: now }) as BlogPost);
         _cache = fallback;
         return fallback;
       }
 
-      const blogs = snapshot.docs.map((d) => docToBlogPost(d.id, d.data() as Record<string, unknown>)).sort(byNewest);
       _cache = blogs;
       return blogs;
     } catch (e) {

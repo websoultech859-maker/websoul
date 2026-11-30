@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { pathFor, linkClick } from '../../lib/links';
 import { BlogPost } from '../../types/blog';
-import { BlogStorageService, formatBlogAuthor } from '../../services/blogStorage';
+import { BlogStorageService, formatBlogAuthor, isSeededFromPage } from '../../services/blogStorage';
 import { BlogCard } from './BlogCard';
 
 interface BlogListPageProps {
@@ -24,10 +24,15 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
-    // Initial async load from Firestore
-    BlogStorageService.getPublishedBlogs().then((data) => {
-      setBlogs(data);
-    });
+    // Embedded posts render instantly; refresh in idle time to pick up posts published since the build.
+    const refresh = () => BlogStorageService.getPublishedBlogs().then(setBlogs);
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (isSeededFromPage()) {
+      if (idle) idle(refresh, { timeout: 3000 });
+      else window.setTimeout(refresh, 1500);
+    } else {
+      refresh();
+    }
 
     const handleUpdate = (e: Event) => {
       const updated = (e as CustomEvent<BlogPost[]>).detail || [];

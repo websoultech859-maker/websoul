@@ -35,7 +35,7 @@
   "redirects": [
     { "source": "/payloadpipe", "destination": "/automations/payloadpipe", "permanent": true },
     { "source": "/projects", "destination": "/work", "permanent": true },
-    { "source": "/projects/:id", "destination": "/project/:id", "permanent": true },
+    { "source": "/projects/:id(\\d+)", "destination": "/project/:id", "permanent": true },
     { "source": "/case-studies/ai-hiring-agent", "destination": "/automations/ai-hiring-agent", "permanent": true },
     { "source": "/case-studies/hospital-ai", "destination": "/automations/hospital-ai", "permanent": true },
     { "source": "/privacy-policy", "destination": "/privacy", "permanent": true },

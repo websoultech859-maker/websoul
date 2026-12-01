@@ -106,6 +106,7 @@ await fs.writeFile(path.join(dist, 'app-shell.html'), template.replace(
 
 const today = new Date().toISOString().slice(0, 10);
 const sitemapEntries = [];
+const seoWarnings = [];
 for (const route of routes) {
   const resolved = ssr.resolveRoute(route.path);
   if (resolved.page === '404') throw new Error(`prerender: ${route.path} resolves to 404`);
@@ -119,6 +120,13 @@ for (const route of routes) {
     // Every page carries post summaries (~3 KB) so the home page's "latest posts" and client-side
     // navigation to /blog never need a network request.
     seed = published.map(summary);
+  }
+  // Search engines show ~60 title characters and 120-160 description characters in full;
+  // Bing Webmaster Tools flags anything outside that as an SEO issue.
+  if (!meta.noindex) {
+    if (meta.title.length > 60) seoWarnings.push(`${route.path}: title is ${meta.title.length} chars (max 60)`);
+    const d = meta.description.length;
+    if (d < 120 || d > 160) seoWarnings.push(`${route.path}: description is ${d} chars (want 120-160)`);
   }
   const file = outFile(route.path);
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -135,3 +143,9 @@ await fs.writeFile(
 await fs.rm(path.join(root, 'dist-ssr'), { recursive: true, force: true });
 await fs.rm(path.join(dist, '.vite'), { recursive: true, force: true }); // build metadata, not for the public
 console.log(`[prerender] wrote ${routes.length} pages + 404.html + app-shell.html + sitemap.xml`);
+if (seoWarnings.length) {
+  // Warn instead of failing: a long title on a new blog post must never block a deploy.
+  console.warn(`[prerender] SEO length warnings (${seoWarnings.length}):\n  ${seoWarnings.join('\n  ')}`);
+} else {
+  console.log('[prerender] SEO lengths OK on every indexable page');
+}

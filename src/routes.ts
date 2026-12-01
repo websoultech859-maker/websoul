@@ -13,6 +13,18 @@ const LEGAL_ROUTES: Record<string, Page> = {
 
 export const ADMIN_PAGES: Page[] = ['admin', 'admin-blogs', 'admin-blog-new', 'admin-blog-edit', 'admin-login'];
 
+/** 120-160 characters: the range Google and Bing show in full. */
+function projectDescription(project: { title: string; tagline: string; result: string; category: string }): string {
+  const kind = project.category.toLowerCase();
+  const options = [
+    `${project.title}: ${project.tagline}. ${project.result}.`,
+    `${project.title}: ${project.tagline}. ${project.result}. A custom ${kind} built by Websoul.`,
+    `${project.title}: ${project.result}. A custom ${kind} built by Websoul.`,
+    `${project.tagline}. ${project.result}.`,
+  ];
+  return options.find((d) => d.length >= 120 && d.length <= 160) ?? options[0];
+}
+
 /** Title, description, canonical and structured data for every non-blog page. */
 export function pageMeta(page: Page, projectId = 1): HeadMeta {
   const url = (path: string) => `${SITE_URL}${path}`;
@@ -82,15 +94,15 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
     case 'home':
       return make(
         '/',
-        'Websoul — Web Development, AI Automation & Digital Solutions Agency',
-        'Websoul builds fast websites, web applications, AI automations and integrations for startups and growing businesses. Custom-built, no templates, reply within 24 hours.',
+        'Websoul — Web Development & AI Automation Agency',
+        'Websoul builds fast custom websites, web apps and AI automations for startups and growing businesses. No templates, and a reply within 24 hours.',
         null,
         [servicesSchema, faqSchema]
       );
     case 'work':
       return make(
         '/work',
-        'Portfolio & Case Studies — Websites, Web Apps & Automations | Websoul',
+        'Web Design & Development Portfolio | Websoul',
         'Explore websites, web apps, dashboards, automation systems and e-commerce experiences designed and engineered by Websoul for real clients.',
         'Portfolio',
         [
@@ -115,7 +127,7 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
       const meta = make(
         path,
         `${project.title} — ${project.category} Case Study | Websoul`,
-        `${project.title}: ${project.tagline}. ${project.result}.`,
+        projectDescription(project),
         `${project.title} Case Study`,
         [caseStudy(path, `${project.title} case study`, project.tagline, project.category)]
       );
@@ -126,7 +138,7 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
     case 'services':
       return make(
         '/services',
-        'Services — Web Development, AI Automation, Chatbots & E-commerce | Websoul',
+        'Services — Web Development, AI & E-commerce | Websoul',
         'Websites, web applications, AI automation, AI chatbots and agents, integrations, headless e-commerce, UI/UX design and ongoing maintenance from Websoul.',
         'Services',
         [servicesSchema]
@@ -151,16 +163,16 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
     case 'payloadpipe':
       return make(
         '/automations/payloadpipe',
-        'PayloadPipe: Ad Leads Into Your CRM, Clean and De-duplicated | Websoul',
-        'How Websoul built PayloadPipe: Google Ads, Meta, website form and Stripe leads validated, cleaned, de-duplicated and delivered to your CRM, tested with 59 live checks.',
+        'PayloadPipe: Ad Leads Cleaned Into Your CRM | Websoul',
+        'How Websoul built PayloadPipe: Google Ads, Meta, form and Stripe leads validated, de-duplicated and delivered to your CRM, verified by 59 live tests.',
         'PayloadPipe',
         [caseStudy('/automations/payloadpipe', 'PayloadPipe', 'Lead ingestion, validation and CRM delivery pipeline.', 'Marketing lead automation')]
       );
     case 'hospital-ai':
       return make(
         '/automations/hospital-ai',
-        'Hospital AI: WhatsApp and SMS Booking Assistant for Clinics | Websoul',
-        'How Websoul built Hospital AI: a WhatsApp and SMS assistant that books, reminds and collects ratings for clinics, with a front-desk dashboard and multi-clinic owner console, tested with 57 end-to-end checks.',
+        'Hospital AI: WhatsApp Booking Assistant | Websoul',
+        'How Websoul built Hospital AI: a WhatsApp and SMS assistant that books, reminds and collects ratings for clinics, verified by 57 end-to-end checks.',
         'Hospital AI',
         [caseStudy('/automations/hospital-ai', 'Hospital AI', 'WhatsApp and SMS booking assistant for clinics.', 'Healthcare appointment automation')]
       );
@@ -176,7 +188,7 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
     case 'contact':
       return make(
         '/contact',
-        'Contact Websoul — Start Your Website, App or Automation Project',
+        'Contact Websoul — Start Your Project',
         'Tell Websoul about your website, web app, automation, integration or AI project. Book a free meeting or email contact@websoul.tech — we reply within 24 hours.',
         'Contact',
         [],
@@ -195,14 +207,14 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
       return make(
         '/privacy',
         'Privacy Policy | Websoul',
-        'How Websoul collects, uses, shares and protects personal information, including data processed through our automations such as PayloadPipe, the AI Hiring Agent and Hospital AI, and your privacy rights.',
+        'How Websoul collects, uses and protects personal information, including data handled by our automations, and the privacy rights you have.',
         'Privacy Policy'
       );
     case 'terms':
       return make(
         '/terms',
         'Terms of Service | Websoul',
-        'The terms for using websoul.tech and working with Websoul, including our automation services and subscriptions.',
+        'The terms for using websoul.tech and working with Websoul, including project engagements, our automation services and subscription plans.',
         'Terms of Service'
       );
     case 'data-deletion':
@@ -216,7 +228,7 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
       return make(
         '/accessibility',
         'Accessibility Statement | Websoul',
-        'Websoul aims to meet WCAG 2.1 AA. How to report an accessibility problem on our website.',
+        'Websoul aims to meet WCAG 2.1 AA across websoul.tech. Read what we support, known limitations and how to report an accessibility problem.',
         'Accessibility'
       );
     default:

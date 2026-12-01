@@ -164,7 +164,7 @@ export function renderHead(template: string, meta: HeadMeta): string {
 
 export const NOT_FOUND_META: HeadMeta = {
   title: 'Page Not Found | Websoul',
-  description: 'The page you were looking for does not exist. Explore Websoul services, case studies and blog instead.',
+  description: "The page you were looking for doesn't exist. Explore Websoul's web development and AI automation services, case studies and blog instead.",
   canonical: `${SITE_URL}/404`,
   noindex: true,
 };

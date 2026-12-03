@@ -7,6 +7,12 @@ import { uploadImageToCloudinary } from '../../lib/cloudinary';
 interface AdminBlogFormProps {
   blogId?: string; // If present, editing existing blog; else creating new
   onNavigate: (page: string, param?: string | number) => void;
+  /** Edit a Blog Autopilot draft instead of a blog post: saves through `onSave`, never publishes. */
+  draft?: {
+    data: BlogFormData;
+    onSave: (data: BlogFormData) => Promise<{ ok: boolean; error?: string }>;
+    onClose: () => void;
+  };
 }
 
 const DEFAULT_CATEGORIES = [
@@ -35,8 +41,8 @@ const PRESET_INTERNAL_LINKS: InternalLink[] = [
   { label: 'Request a Free Quote / Contact', url: '/contact' }
 ];
 
-export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate }) => {
-  const [formData, setFormData] = useState<BlogFormData>({
+export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate, draft }) => {
+  const [formData, setFormData] = useState<BlogFormData>(draft?.data ?? {
     title: '',
     slug: '',
     featuredImage: '',
@@ -61,7 +67,7 @@ export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
-  const [isAutoSlug, setIsAutoSlug] = useState(true);
+  const [isAutoSlug, setIsAutoSlug] = useState(!draft);
   const [isSaving, setIsSaving] = useState(false);
 
   // Image upload state
@@ -221,7 +227,8 @@ export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate
     const cleanSlug = generateSlug(formData.slug || formData.title);
     if (!cleanSlug) {
       errors.push('A valid URL Slug is required.');
-    } else {
+    } else if (!draft) {
+      // Drafts are checked per site by /api/autopilot instead.
       const isUnique = await BlogStorageService.isSlugUnique(cleanSlug, blogId);
       if (!isUnique) {
         errors.push(`URL Slug "${cleanSlug}" is already taken by another blog. Please enter a unique slug.`);
@@ -262,6 +269,17 @@ export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate
       return;
     }
 
+    if (draft) {
+      const saved = await draft.onSave({ ...updatedData, isPublished: false });
+      setIsSaving(false);
+      if (saved.ok) draft.onClose();
+      else {
+        setValidationErrors([saved.error || 'Could not save the draft.']);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
     const result = await BlogStorageService.saveBlog(updatedData, blogId);
     setIsSaving(false);
 
@@ -287,16 +305,16 @@ export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <button
-            onClick={() => onNavigate('admin-blogs')}
+            onClick={() => (draft ? draft.onClose() : onNavigate('admin-blogs'))}
             className="inline-flex items-center gap-1.5 text-xs font-mono-tech text-slate-500 hover:text-[#0B192C] dark:hover:text-white mb-2 cursor-pointer"
           >
-            ← Back to All Blogs
+            {draft ? '← Back to Autopilot drafts' : '← Back to All Blogs'}
           </button>
           <h2 className="text-2xl sm:text-3xl font-bold text-[#0B192C] dark:text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-            {blogId ? 'Edit Blog Article' : 'Create New Blog Article'}
+            {draft ? 'Edit Autopilot Draft' : blogId ? 'Edit Blog Article' : 'Create New Blog Article'}
           </h2>
           <span className="text-xs text-slate-400 font-mono-tech">
-            {formData.isPublished ? '● Status: Published' : '○ Status: Draft'}
+            {draft ? 'Saved changes stay in review until you approve the draft' : formData.isPublished ? '● Status: Published' : '○ Status: Draft'}
           </span>
         </div>
 
@@ -316,10 +334,10 @@ export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate
             disabled={isSaving}
             className="px-4 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-mono-tech font-bold hover:bg-amber-100 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {isSaving ? '⏳ Saving...' : '💾 Save Draft'}
+            {isSaving ? '⏳ Saving...' : draft ? '💾 Save changes' : '💾 Save Draft'}
           </button>
 
-          <button
+          {!draft && <button
             type="button"
             onClick={() => handleSave(true)}
             disabled={isSaving}
@@ -327,7 +345,7 @@ export const AdminBlogForm: React.FC<AdminBlogFormProps> = ({ blogId, onNavigate
           >
             <span>🚀</span>
             <span>{isSaving ? 'Publishing...' : 'Publish Article'}</span>
-          </button>
+          </button>}
         </div>
       </div>
 

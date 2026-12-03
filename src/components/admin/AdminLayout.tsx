@@ -3,7 +3,7 @@ import { AuthService } from '../../services/authService';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
-  activeTab: 'overview' | 'blogs' | 'new' | 'edit';
+  activeTab: 'overview' | 'blogs' | 'new' | 'edit' | 'autopilot';
   onNavigate: (page: string, param?: string | number) => void;
   darkMode?: boolean;
   toggleDarkMode?: () => void;
@@ -62,6 +62,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       label: 'Create New Blog',
       icon: '✨',
       route: 'admin-blog-new'
+    },
+    {
+      id: 'autopilot',
+      label: 'Blog Autopilot',
+      icon: '🤖',
+      route: 'admin-autopilot'
     }
   ];
 

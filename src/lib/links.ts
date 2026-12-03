@@ -13,6 +13,7 @@ const PAGE_PATHS: Partial<Record<Page, string>> = {
   admin: '/admin',
   'admin-blogs': '/admin/blogs',
   'admin-blog-new': '/admin/blogs/new',
+  'admin-autopilot': '/admin/autopilot',
   'ai-hiring-agent': '/automations/ai-hiring-agent',
   payloadpipe: '/automations/payloadpipe',
   'hospital-ai': '/automations/hospital-ai',

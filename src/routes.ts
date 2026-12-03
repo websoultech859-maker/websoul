@@ -11,7 +11,7 @@ const LEGAL_ROUTES: Record<string, Page> = {
   '/accessibility': 'accessibility',
 };
 
-export const ADMIN_PAGES: Page[] = ['admin', 'admin-blogs', 'admin-blog-new', 'admin-blog-edit', 'admin-login'];
+export const ADMIN_PAGES: Page[] = ['admin', 'admin-blogs', 'admin-blog-new', 'admin-blog-edit', 'admin-autopilot', 'admin-login'];
 
 /** 120-160 characters: the range Google and Bing show in full. */
 function projectDescription(project: { title: string; tagline: string; result: string; category: string }): string {
@@ -264,6 +264,8 @@ export function resolveRoute(pathname: string, rawHash = ''): Route {
     return { page: 'admin-blogs', projectId: 1 };
   } else if (lowerPath === '/admin/blogs/new' || hash === 'admin/blogs/new' || hash === 'admin-blog-new') {
     return { page: 'admin-blog-new', projectId: 1 };
+  } else if (lowerPath === '/admin/autopilot' || hash === 'admin-autopilot') {
+    return { page: 'admin-autopilot', projectId: 1 };
   } else if (lowerPath.startsWith('/admin/blogs/edit/')) {
     return { page: 'admin-blog-edit', projectId: 1, editBlogId: path.split('/')[4] || '' };
   } else if (lowerPath.startsWith('/project/') || lowerPath.startsWith('/projects/') || hash.startsWith('project-')) {

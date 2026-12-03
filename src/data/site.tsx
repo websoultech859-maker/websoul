@@ -19,6 +19,7 @@ export type Page =
   | 'admin-blogs'
   | 'admin-blog-new'
   | 'admin-blog-edit'
+  | 'admin-autopilot'
   | 'automations'
   | 'ai-hiring-agent'
   | 'payloadpipe'

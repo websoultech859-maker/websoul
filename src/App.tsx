@@ -5,6 +5,7 @@ const AdminLayout = lazy(() => import('./components/admin/AdminLayout').then((m)
 const AdminLoginPage = lazy(() => import('./components/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
 const AdminDashboardOverview = lazy(() => import('./components/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview })));
 const AdminBlogList = lazy(() => import('./components/admin/AdminBlogList').then((m) => ({ default: m.AdminBlogList })));
+const AdminAutopilot = lazy(() => import('./components/admin/AdminAutopilot').then((m) => ({ default: m.AdminAutopilot })));
 const AdminBlogForm = lazy(() => import('./components/admin/AdminBlogForm').then((m) => ({ default: m.AdminBlogForm })));
 import { AutomationsPage } from './components/AutomationsPage';
 // Case studies, legal pages and the blog are split into their own chunks (see src/pages.ts).
@@ -2417,7 +2418,9 @@ export default function App({ ssrPath }: { ssrPath?: string } = {}) {
               ? 'blogs'
               : currentPage === 'admin-blog-new'
                 ? 'new'
-                : 'edit'
+                : currentPage === 'admin-autopilot'
+                  ? 'autopilot'
+                  : 'edit'
         }
         onNavigate={(p, param) => navigate(p as Page, param)}
         darkMode={darkMode}
@@ -2429,7 +2432,9 @@ export default function App({ ssrPath }: { ssrPath?: string } = {}) {
               ? 'Blog Management'
               : currentPage === 'admin-blog-new'
                 ? 'Create New Blog'
-                : 'Edit Blog Article'
+                : currentPage === 'admin-autopilot'
+                  ? 'Blog Autopilot'
+                  : 'Edit Blog Article'
         }
         subtitle={
           currentPage === 'admin'
@@ -2438,7 +2443,9 @@ export default function App({ ssrPath }: { ssrPath?: string } = {}) {
               ? 'Search, filter, edit, or delete articles'
               : currentPage === 'admin-blog-new'
                 ? 'Compose a high-ranking technical article with SEO optimization'
-                : 'Update content, tags, or SEO metadata'
+                : currentPage === 'admin-autopilot'
+                  ? 'Review AI-written drafts. Nothing goes live until you approve it.'
+                  : 'Update content, tags, or SEO metadata'
         }
       >
         {currentPage === 'admin' && (
@@ -2449,6 +2456,9 @@ export default function App({ ssrPath }: { ssrPath?: string } = {}) {
         )}
         {currentPage === 'admin-blog-new' && (
           <AdminBlogForm onNavigate={(p, param) => navigate(p as Page, param)} />
+        )}
+        {currentPage === 'admin-autopilot' && (
+          <AdminAutopilot onNavigate={(p, param) => navigate(p as Page, param)} />
         )}
         {currentPage === 'admin-blog-edit' && (
           <AdminBlogForm blogId={editBlogId} onNavigate={(p, param) => navigate(p as Page, param)} />

@@ -98,3 +98,37 @@ export function requireAdmin(req: VercelRequest, res: VercelResponse): AdminSess
   }
   return session;
 }
+
+// ─── Server-to-server automation key (n8n) ─────────────────────────────────────
+// n8n has no browser session or Origin, so it sends X-Automation-Key instead.
+// Each endpoint decides which actions the key may perform.
+
+const MIN_AUTOMATION_KEY_LENGTH = 32;
+
+/** Constant-time comparison; always false when the server key is missing or too short. */
+export function automationKeyMatches(provided: unknown, expected: string | undefined): boolean {
+  if (typeof provided !== 'string' || !expected || expected.length < MIN_AUTOMATION_KEY_LENGTH) return false;
+  const a = crypto.createHash('sha256').update(provided).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+/** Guard for automation calls: POST only, valid X-Automation-Key. Sends the error itself and returns false. */
+export function requireAutomation(req: VercelRequest, res: VercelResponse): boolean {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method Not Allowed' });
+    return false;
+  }
+  const expected = process.env.AUTOMATION_API_KEY;
+  if (!expected || expected.length < MIN_AUTOMATION_KEY_LENGTH) {
+    console.error('AUTOMATION_API_KEY is missing or shorter than 32 characters.');
+    res.status(500).json({ error: 'Automation access is not configured.' });
+    return false;
+  }
+  if (!automationKeyMatches(req.headers['x-automation-key'], expected)) {
+    res.status(401).json({ error: 'Invalid automation key.' });
+    return false;
+  }
+  return true;
+}

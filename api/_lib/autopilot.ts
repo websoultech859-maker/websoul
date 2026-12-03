@@ -175,7 +175,7 @@ const automation: Record<string, Handler> = {
     const d = (b.draft || {}) as Json;
     const siteId = cleanId(d.siteId);
     if (!(await store.get(SITES, siteId))) throw new InputError(`Unknown site "${siteId}".`);
-    const blog = { ...cleanBlog(d), isPublished: false, isFeatured: false };
+    const blog: Json = { ...cleanBlog(d), isPublished: false, isFeatured: false };
     const reviewNotes = str(d.reviewNotes, 'Review notes', 20_000);
     const revisionOf = d.id ? cleanId(d.id) : undefined;
     if (await slugTaken(store, siteId, blog.slug, revisionOf)) return fail(409, `The URL slug "${blog.slug}" is already used on this site.`);

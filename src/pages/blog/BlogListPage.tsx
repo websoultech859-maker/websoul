@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { pathFor, linkClick } from '../../lib/links';
 import { BlogPost } from '../../types/blog';
 import { BlogStorageService, formatBlogAuthor, isSeededFromPage } from '../../services/blogStorage';
-import { BlogCard } from './BlogCard';
+import { BlogCard } from '../../components/blog/BlogCard';
 
 interface BlogListPageProps {
   onNavigate: (page: string, param?: string | number) => void;

@@ -2,18 +2,18 @@
 import { lazyPage } from './lib/lazyPage';
 import type { Page } from './data/site';
 
-export const AiHiringCaseStudyPage = lazyPage(() => import('./components/AiHiringCaseStudyPage').then((m) => m.AiHiringCaseStudyPage));
-export const PayloadPipePage = lazyPage(() => import('./components/PayloadPipePage').then((m) => m.PayloadPipePage));
-export const HospitalAiPage = lazyPage(() => import('./components/HospitalAiPage').then((m) => m.HospitalAiPage));
+export const AiHiringCaseStudyPage = lazyPage(() => import('./pages/AiHiringCaseStudyPage').then((m) => m.AiHiringCaseStudyPage));
+export const PayloadPipePage = lazyPage(() => import('./pages/PayloadPipePage').then((m) => m.PayloadPipePage));
+export const HospitalAiPage = lazyPage(() => import('./pages/HospitalAiPage').then((m) => m.HospitalAiPage));
 
-const legal = () => import('./components/LegalPages');
+const legal = () => import('./pages/LegalPages');
 export const PrivacyPolicyPage = lazyPage(() => legal().then((m) => m.PrivacyPolicyPage));
 export const TermsPage = lazyPage(() => legal().then((m) => m.TermsPage));
 export const DataDeletionPage = lazyPage(() => legal().then((m) => m.DataDeletionPage));
 export const AccessibilityPage = lazyPage(() => legal().then((m) => m.AccessibilityPage));
 
-export const BlogListPage = lazyPage(() => import('./components/blog/BlogListPage').then((m) => m.BlogListPage));
-export const BlogDetailPage = lazyPage(() => import('./components/blog/BlogDetailPage').then((m) => m.BlogDetailPage));
+export const BlogListPage = lazyPage(() => import('./pages/blog/BlogListPage').then((m) => m.BlogListPage));
+export const BlogDetailPage = lazyPage(() => import('./pages/blog/BlogDetailPage').then((m) => m.BlogDetailPage));
 
 const ROUTE_PAGES: Partial<Record<Page, { preload: () => Promise<void> }>> = {
   'ai-hiring-agent': AiHiringCaseStudyPage,
@@ -39,13 +39,13 @@ export function preloadAllPages(): Promise<void> {
 
 /** Source files per route, used by the prerenderer to emit <link rel="modulepreload">. */
 export const ROUTE_SOURCES: Partial<Record<Page, string>> = {
-  'ai-hiring-agent': 'src/components/AiHiringCaseStudyPage.tsx',
-  payloadpipe: 'src/components/PayloadPipePage.tsx',
-  'hospital-ai': 'src/components/HospitalAiPage.tsx',
-  privacy: 'src/components/LegalPages.tsx',
-  terms: 'src/components/LegalPages.tsx',
-  'data-deletion': 'src/components/LegalPages.tsx',
-  accessibility: 'src/components/LegalPages.tsx',
-  blog: 'src/components/blog/BlogListPage.tsx',
-  'blog-detail': 'src/components/blog/BlogDetailPage.tsx',
+  'ai-hiring-agent': 'src/pages/AiHiringCaseStudyPage.tsx',
+  payloadpipe: 'src/pages/PayloadPipePage.tsx',
+  'hospital-ai': 'src/pages/HospitalAiPage.tsx',
+  privacy: 'src/pages/LegalPages.tsx',
+  terms: 'src/pages/LegalPages.tsx',
+  'data-deletion': 'src/pages/LegalPages.tsx',
+  accessibility: 'src/pages/LegalPages.tsx',
+  blog: 'src/pages/blog/BlogListPage.tsx',
+  'blog-detail': 'src/pages/blog/BlogDetailPage.tsx',
 };

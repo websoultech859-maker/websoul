@@ -1,14 +1,13 @@
 // Renders public/draft-preview.json with the live article component, then writes a layout report
-// into <pre id="render-check"> for the blog writer (see blog-autopilot/WRITER.md, step 7c).
+// into <pre id="render-check"> for the blog writer (see blog-autopilot/WRITER.md, step 7b.4).
 // Query: ?theme=dark; ?at=<css selector> scrolls that element to the top for a screenshot;
 // ?w=375 renders inside a frame of that width (headless Edge windows can't go below ~500px, and
 // headless screenshots only honour ?at inside the frame). The writer always passes w.
-import React from 'react';
 import ReactDOM from 'react-dom/client';
 // @ts-ignore: Allow side-effect CSS import without module declarations
-import './index.css';
-import { BlogArticle } from './components/blog/BlogDetailPage';
-import { pathFor } from './lib/links';
+import '../index.css';
+import { BlogArticle } from '../pages/blog/BlogDetailPage';
+import { pathFor } from '../lib/links';
 
 // Every onNavigate call, so the report can click each internal link and see where it goes.
 const navs: Array<[string, (string | number)?]> = [];

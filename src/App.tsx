@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { LatestBlogsSection } from './components/blog/LatestBlogsSection';
 // Admin panel is split into its own chunk; public visitors never download it.
-const AdminLayout = lazy(() => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
-const AdminLoginPage = lazy(() => import('./components/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
-const AdminDashboardOverview = lazy(() => import('./components/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview })));
-const AdminBlogList = lazy(() => import('./components/admin/AdminBlogList').then((m) => ({ default: m.AdminBlogList })));
-const AdminAutopilot = lazy(() => import('./components/admin/AdminAutopilot').then((m) => ({ default: m.AdminAutopilot })));
-const AdminBlogForm = lazy(() => import('./components/admin/AdminBlogForm').then((m) => ({ default: m.AdminBlogForm })));
-import { AutomationsPage } from './components/AutomationsPage';
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
+const AdminDashboardOverview = lazy(() => import('./pages/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview })));
+const AdminBlogList = lazy(() => import('./pages/admin/AdminBlogList').then((m) => ({ default: m.AdminBlogList })));
+const AdminAutopilot = lazy(() => import('./pages/admin/AdminAutopilot').then((m) => ({ default: m.AdminAutopilot })));
+const AdminBlogForm = lazy(() => import('./pages/admin/AdminBlogForm').then((m) => ({ default: m.AdminBlogForm })));
+import { AutomationsPage } from './pages/AutomationsPage';
 // Case studies, legal pages and the blog are split into their own chunks (see src/pages.ts).
 import {
   AiHiringCaseStudyPage,
@@ -20,7 +20,7 @@ import {
   BlogListPage,
   BlogDetailPage,
   preloadRoute,
-} from './pages';
+} from './pageChunks';
 import { trackPageView } from './lib/analytics';
 import { Reveal, DrawLine, Magnetic, Marquee, withViewTransition, endInitialLoad } from './motion';
 import { pathFor, linkClick } from './lib/links';

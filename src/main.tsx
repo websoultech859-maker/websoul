@@ -5,7 +5,7 @@ import App from './App'
 import './index.css'
 
 import { resolveRoute } from './routes'
-import { preloadRoute } from './pages'
+import { preloadRoute } from './pageChunks'
 
 // Load the current page's chunk first (its <link rel="modulepreload"> is already in the HTML), so the
 // live app replaces the prerendered HTML with identical content and no loading state in between.

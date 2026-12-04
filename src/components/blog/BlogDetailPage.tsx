@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { pathFor, linkClick } from '../../lib/links';
+import { pathFor, linkClick, routeArgs } from '../../lib/links';
+import { resolveRoute } from '../../routes';
 import { BlogPost, BlogFormData } from '../../types/blog';
 import { BlogStorageService, formatBlogAuthor } from '../../services/blogStorage';
 import { trackPageView } from '../../lib/analytics';
@@ -252,17 +253,7 @@ export const BlogArticle: React.FC<{
                 <a
                   key={idx}
                   href={safeUrl}
-                  onClick={(e) => {
-                    if (isInternal) {
-                      e.preventDefault();
-                      const route = safeUrl.replace(/^\//, '') || 'home';
-                      if (route.startsWith('blog/')) {
-                        onNavigate('blog-detail', route.replace('blog/', ''));
-                      } else {
-                        onNavigate(route);
-                      }
-                    }
-                  }}
+                  onClick={isInternal ? linkClick(() => goTo(safeUrl, onNavigate)) : undefined}
                   target={isInternal ? undefined : '_blank'}
                   rel={isInternal ? undefined : 'noopener noreferrer'}
                   className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-md transition-all flex items-center justify-between group cursor-pointer"
@@ -509,6 +500,12 @@ function renderRichContent(content: string, onNavigate: (page: string, param?: s
   });
 }
 
+/** Client-side navigation for an internal path such as /automations/payloadpipe or /blog/<slug>. */
+function goTo(path: string, onNavigate: (page: string, param?: string | number) => void) {
+  const [page, param] = routeArgs(resolveRoute(path.split('#')[0]));
+  onNavigate(page, param);
+}
+
 /**
  * Validate and sanitize URLs to prevent Stored XSS attacks via javascript:, data:, vbscript: protocols.
  */
@@ -556,21 +553,14 @@ function renderFormattedInlineText(text: string, onNavigate: (page: string, para
       parts.push(parseBoldAndCode(label));
     } else if (safeUrl.startsWith('/')) {
       parts.push(
-        <button
+        <a
           key={`link-${matchIndex}`}
-          type="button"
-          onClick={() => {
-            const route = safeUrl.replace(/^\//, '') || 'home';
-            if (route.startsWith('blog/')) {
-              onNavigate('blog-detail', route.replace('blog/', ''));
-            } else {
-              onNavigate(route);
-            }
-          }}
+          href={safeUrl}
+          onClick={linkClick(() => goTo(safeUrl, onNavigate))}
           className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer inline"
         >
           {parseBoldAndCode(label)}
-        </button>
+        </a>
       );
     } else {
       parts.push(

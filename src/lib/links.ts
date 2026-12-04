@@ -43,3 +43,10 @@ export function linkClick(fn: () => void) {
     fn();
   };
 }
+
+/** onNavigate(...) arguments for a resolved route: the inverse of pathFor. */
+export function routeArgs(route: { page: Page; projectId: number; blogSlug?: string }): [Page, (string | number)?] {
+  if (route.page === 'blog-detail') return [route.page, route.blogSlug];
+  if (route.page === 'project') return [route.page, route.projectId];
+  return [route.page, undefined];
+}

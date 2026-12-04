@@ -8,6 +8,11 @@ import ReactDOM from 'react-dom/client';
 // @ts-ignore: Allow side-effect CSS import without module declarations
 import './index.css';
 import { BlogArticle } from './components/blog/BlogDetailPage';
+import { pathFor } from './lib/links';
+
+// Every onNavigate call, so the report can click each internal link and see where it goes.
+const navs: Array<[string, (string | number)?]> = [];
+const record = (page: string, param?: string | number) => void navs.push([page, param]);
 
 const q = new URLSearchParams(location.search);
 document.documentElement.classList.toggle('dark', q.get('theme') === 'dark');
@@ -36,6 +41,16 @@ function report() {
     const crop = Math.round((1 - Math.min(nat / box, box / nat)) * 100);
     if (crop > 2) problems.push(`hero image is cropped by ${crop}% (image ${img.naturalWidth}x${img.naturalHeight}, the page shows 16:9: make it 1200x675)`);
   }
+  // Click every internal link: it must open the page its address names.
+  document.querySelectorAll<HTMLAnchorElement>('article a[href^="/"]').forEach((a) => {
+    const href = a.getAttribute('href')!.replace(/\/$/, '') || '/';
+    navs.length = 0;
+    a.click();
+    const [page, param] = navs[0] || [];
+    if (!page) problems.push(`link does nothing when clicked: ${say(a)} -> ${href}`);
+    else if (page === '404' || pathFor(page, param) !== href)
+      problems.push(`link opens the wrong page: ${say(a)} -> ${href} opened "${page}"`);
+  });
   const out = document.createElement('pre');
   out.id = 'render-check';
   out.hidden = true;
@@ -74,7 +89,7 @@ if (w) {
 } else fetch('/draft-preview.json')
   .then((r) => r.json())
   .then(async (blog) => {
-    ReactDOM.createRoot(document.getElementById('root')!).render(<BlogArticle blog={blog} onNavigate={() => {}} />);
+    ReactDOM.createRoot(document.getElementById('root')!).render(<BlogArticle blog={blog} onNavigate={record} />);
     await new Promise((r) => setTimeout(r, 300));
     await document.fonts.ready;
     await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))));

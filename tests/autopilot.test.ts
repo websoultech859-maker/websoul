@@ -234,3 +234,47 @@ test('full loop: intake → changes → revision 2 → approve → claim → pub
   assert.equal(d!.publishedUrl, 'https://www.websoul.tech/blog/how-to-cut-website-load-time');
   assert.deepEqual(published, [id]);
 });
+
+// ── what n8n needs for publishing and the watchdog ───────────────────
+test('claim returns the site so n8n knows where to publish', async () => {
+  const { deps } = setup({ blog_queue: [queued('a', 'approved')] });
+  const r = await runAction(deps, 'automation', { action: 'claim', id: 'a' });
+  assert.equal((r.body.site as any).baseUrl, 'https://www.websoul.tech');
+});
+
+test('next records when the writer last ran', async () => {
+  const { deps, store } = setup();
+  await runAction(deps, 'automation', { action: 'next', siteId: 'websoul' });
+  assert.equal((await store.get('blog_sites', 'websoul'))!.lastWriterRunAt, '2026-12-04T10:00:00.000Z');
+});
+
+// "now" is Friday 4 Dec 2026, so yesterday's slot is Thursday.
+test('health flags a site whose writer missed yesterday', async () => {
+  const { deps, store } = setup();
+  await store.update('blog_sites', 'websoul', { cadence: 'Mon, Thu' });
+  const r = await runAction(deps, 'automation', { action: 'health' });
+  assert.deepEqual((r.body.missed as any[]).map((s) => s.id), ['websoul']);
+});
+
+test('health is quiet when the writer ran yesterday', async () => {
+  const { deps, store } = setup();
+  await store.update('blog_sites', 'websoul', { cadence: 'Mon, Thu', lastWriterRunAt: '2026-12-03T04:00:00.000Z' });
+  assert.deepEqual((await runAction(deps, 'automation', { action: 'health' })).body.missed, []);
+});
+
+test('health ignores sites not scheduled yesterday or paused', async () => {
+  const { deps, store } = setup({ blog_sites: [SITE, { id: 'paused', name: 'P', cadence: 'Thu', active: false }] });
+  await store.update('blog_sites', 'websoul', { cadence: 'Mon' });
+  assert.deepEqual((await runAction(deps, 'automation', { action: 'health' })).body.missed, []);
+});
+
+test('health lists drafts stuck in publishing for over 30 minutes', async () => {
+  const { deps } = setup({
+    blog_queue: [
+      queued('old', 'publishing', { updatedAt: '2026-12-04T09:00:00.000Z' }),
+      queued('fresh', 'publishing', { updatedAt: '2026-12-04T09:50:00.000Z' }),
+    ],
+  });
+  const r = await runAction(deps, 'automation', { action: 'health' });
+  assert.deepEqual((r.body.stuck as any[]).map((d) => d.id), ['old']);
+});

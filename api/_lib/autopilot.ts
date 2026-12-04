@@ -27,6 +27,7 @@ const SITES = 'blog_sites';
 const TOPIC_STATUSES = ['proposed', 'approved', 'used', 'skipped'];
 const SITE_TYPES = ['websoul', 'wordpress', 'webhook'];
 const EDITABLE = ['pending_review', 'changes_requested', 'failed'];
+const DAY_MS = 86_400_000;
 
 const ok = (body: Json = { success: true }): Result => ({ status: 200, body });
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
@@ -158,10 +159,11 @@ const admin: Record<string, Handler> = {
 
 const automation: Record<string, Handler> = {
   /** Work for the writer: a draft waiting for changes first, else the next approved topic. */
-  async next({ store }, b) {
+  async next({ store, now }, b) {
     const siteId = cleanId(b.siteId);
     const site = await store.get(SITES, siteId);
     if (!site || site.active === false) return fail(404, 'Site not found or inactive.');
+    await store.update(SITES, siteId, { lastWriterRunAt: now() }); // the Watchdog checks this
     const draft = (await store.list(QUEUE, ['siteId', siteId]))
       .filter((d) => d.status === 'changes_requested')
       .sort(byField('updatedAt', 1))[0] || null;
@@ -199,7 +201,24 @@ const automation: Record<string, Handler> = {
   async claim({ store, now }, b) {
     const id = cleanId(b.id);
     const draft = await store.move(QUEUE, id, ['approved'], 'publishing', { updatedAt: now() });
-    return draft ? ok({ draft }) : conflict(store, id, 'claimed');
+    if (!draft) return conflict(store, id, 'claimed');
+    return ok({ draft, site: await store.get(SITES, String(draft.siteId)) });
+  },
+
+  /** For the daily Watchdog: writers that missed yesterday's slot, and publishes stuck for 30+ minutes. */
+  async health({ store, now }) {
+    const t = new Date(now());
+    const startOfToday = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+    const yesterday = new Date(startOfToday - DAY_MS).toUTCString().slice(0, 3).toLowerCase(); // "thu"
+    const scheduledYesterday = (cadence: unknown) => String(cadence || '').toLowerCase().includes(yesterday);
+    const missed = (await store.list(SITES))
+      .filter((s) => s.active !== false && scheduledYesterday(s.cadence))
+      .filter((s) => !s.lastWriterRunAt || Date.parse(String(s.lastWriterRunAt)) < startOfToday - DAY_MS)
+      .map((s) => ({ id: s.id, name: s.name, cadence: s.cadence, lastWriterRunAt: s.lastWriterRunAt ?? null }));
+    const stuck = (await store.list(QUEUE, ['status', 'publishing']))
+      .filter((d) => Date.parse(String(d.updatedAt)) < t.getTime() - 30 * 60_000)
+      .map((d) => ({ id: d.id, title: d.title, siteId: d.siteId, updatedAt: d.updatedAt }));
+    return ok({ missed, stuck });
   },
 
   async published({ store, now }, b) {

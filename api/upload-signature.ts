@@ -1,15 +1,17 @@
-// Signs a single Cloudinary upload for a signed-in admin.
+// Signs a single Cloudinary upload for a signed-in admin, or for n8n with the X-Automation-Key
+// (the Blog Autopilot writer uploads its hero images this way).
 // The API secret stays on the server; each signature is only valid for ~1 hour
 // and only for the websoul/blogs folder.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
-import { requireAdmin } from './_lib/auth.js';
+import { requireAdmin, requireAutomation } from './_lib/auth.js';
 
 const FOLDER = 'websoul/blogs';
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
-  const session = requireAdmin(req, res);
-  if (!session) return;
+  if (req.headers['x-automation-key'] !== undefined) {
+    if (!requireAutomation(req, res)) return;
+  } else if (!requireAdmin(req, res)) return;
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;

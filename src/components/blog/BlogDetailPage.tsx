@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { pathFor, linkClick } from '../../lib/links';
-import { BlogPost } from '../../types/blog';
+import { BlogPost, BlogFormData } from '../../types/blog';
 import { BlogStorageService, formatBlogAuthor } from '../../services/blogStorage';
 import { trackPageView } from '../../lib/analytics';
 import { applyHead, blogMeta, NOT_FOUND_META } from '../../seo/head';
@@ -93,8 +93,18 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
   }
 
 
+  return <BlogArticle blog={blog} prevPost={prevPost} nextPost={nextPost} onNavigate={onNavigate} />;
+};
+
+/** The article as visitors see it. The admin preview and the writer's page check render this too. */
+export const BlogArticle: React.FC<{
+  blog: BlogFormData & Partial<Pick<BlogPost, 'authorRole' | 'readingTimeMinutes'>>;
+  onNavigate: (page: string, param?: string | number) => void;
+  prevPost?: BlogPost | null;
+  nextPost?: BlogPost | null;
+}> = ({ blog, onNavigate, prevPost = null, nextPost = null }) => {
   // Format date
-  const formattedDate = new Date(blog.publishDate).toLocaleDateString('en-US', {
+  const formattedDate = !blog.publishDate ? 'Draft preview' : new Date(blog.publishDate).toLocaleDateString('en-US', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -184,15 +194,17 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug, onNavigate
       </header>
 
       {/* Featured Banner Image with SEO Alt Text */}
-      <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 mb-10 sm:mb-14 shadow-lg bg-slate-100 dark:bg-slate-900">
-        <img
-          src={blog.featuredImage}
-          alt={blog.imageAlt || blog.title}
-          width="1200"
-          height="675"
-          className="w-full h-full object-cover"
-        />
-      </div>
+      {blog.featuredImage && (
+        <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 mb-10 sm:mb-14 shadow-lg bg-slate-100 dark:bg-slate-900">
+          <img
+            src={blog.featuredImage}
+            alt={blog.imageAlt || blog.title}
+            width="1200"
+            height="675"
+            className="w-full h-full object-cover"
+          />
+        </div>
+      )}
 
       {/* Main Blog Content Body */}
       <div className="blog-prose space-y-6 text-[#334155] dark:text-slate-300 text-base sm:text-lg leading-relaxed">
@@ -404,8 +416,25 @@ function renderRichContent(content: string, onNavigate: (page: string, param?: s
       const headerRow = rows[0]?.split('|').map((c) => c.trim()).filter(Boolean);
       const dataRows = rows.slice(2); // Skip separator row
 
+      const cells = (rowStr: string) => rowStr.split('|').map((c) => c.trim()).filter(Boolean);
       return (
-        <div key={idx} className="my-8 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
+        <React.Fragment key={idx}>
+        {/* Phones: one card per row, so no column is cut off */}
+        <div className="sm:hidden my-6 space-y-3">
+          {dataRows.map((rowStr, rIdx) => (
+            <dl key={rIdx} className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2 text-sm">
+              {cells(rowStr).map((col, cIdx) => (
+                <div key={cIdx}>
+                  <dt className="text-xs font-mono-tech font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{headerRow?.[cIdx]}</dt>
+                  <dd className={cIdx === 0 ? 'font-bold text-[#0B192C] dark:text-white' : 'text-slate-700 dark:text-slate-300'}>
+                    {renderFormattedInlineText(col, onNavigate)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ))}
+        </div>
+        <div className="hidden sm:block my-8 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="bg-slate-100 dark:bg-slate-800 text-[#0B192C] dark:text-white font-mono-tech border-b border-slate-200 dark:border-slate-700">
               <tr>
@@ -430,6 +459,7 @@ function renderRichContent(content: string, onNavigate: (page: string, param?: s
             </tbody>
           </table>
         </div>
+        </React.Fragment>
       );
     }
 

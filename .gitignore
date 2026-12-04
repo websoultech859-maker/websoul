@@ -46,3 +46,6 @@ next-env.d.ts
 
 # prerender SSR bundle (temporary build output)
 /dist-ssr
+
+# blog writer page check (draft-preview.html)
+/public/draft-preview.*

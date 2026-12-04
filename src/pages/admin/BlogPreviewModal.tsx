@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BlogFormData } from '../../types/blog';
-import { BlogArticle } from '../blog/BlogDetailPage';
+import { BlogArticle } from '../../components/blog/BlogArticle';
 
 /** Renders children inside an iframe that carries the site's stylesheets and theme. */
 const PreviewFrame: React.FC<{ width?: number; children: React.ReactNode }> = ({ width, children }) => {

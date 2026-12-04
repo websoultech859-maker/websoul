@@ -6,7 +6,7 @@
 import ReactDOM from 'react-dom/client';
 // @ts-ignore: Allow side-effect CSS import without module declarations
 import '../index.css';
-import { BlogArticle } from '../pages/blog/BlogDetailPage';
+import { BlogArticle } from '../components/blog/BlogArticle';
 import { pathFor } from '../lib/links';
 
 // Every onNavigate call, so the report can click each internal link and see where it goes.

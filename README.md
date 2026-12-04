@@ -45,51 +45,48 @@
 ## Architecture & Codebase Map
 
 ```
-websoul/
-├── api/                                # Vercel Serverless Functions
-│   └── auth/
-│       ├── login.ts                    # Serverless admin authentication (HMAC-SHA256 JWT)
-│       └── verify.ts                   # Token validation endpoint
-├── public/                             # Public Static Assets
-│   ├── projects/                       # Case study screenshots and media
-│   ├── favicon.png                     # Browser tab icon (Websoul Tech)
-│   ├── websoul_logo/                   # Websoul brand logo set for light/dark themes
-│   ├── robots.txt                      # Search crawler configuration
-│   ├── sitemap.xml                     # XML sitemap for SEO indexing
-│   └── _redirects                      # Netlify/SPA routing rewrites
-├── src/                                # Application Source Code
-│   ├── components/
-│   │   ├── admin/                      # Admin Panel & Blog CMS Suite
-│   │   │   ├── AdminBlogForm.tsx       # Blog post editor, Markdown toolbar, Cloudinary uploader
-│   │   │   ├── AdminBlogList.tsx       # Filterable table of all articles with quick actions
-│   │   │   ├── AdminDashboardOverview.tsx # Metric summary cards, quick action buttons
-│   │   │   ├── AdminLayout.tsx         # Admin shell layout with sidebar and auth guard
-│   │   │   ├── AdminLoginPage.tsx      # Protected login view
-│   │   │   └── BlogPreviewModal.tsx    # Live preview modal for drafted articles
-│   │   └── blog/                       # Public Blog Suite
-│   │       ├── BlogCard.tsx            # Article summary card component
-│   │       ├── BlogDetailPage.tsx      # Full article page with TOC, SEO schema, and bio
-│   │       ├── BlogListPage.tsx        # Searchable and categorizable articles index
-│   │       └── LatestBlogsSection.tsx  # Homepage featured blog spotlight
-│   ├── lib/                            # Integrations & Utilities
-│   │   ├── analytics.ts                # GA4 pageview & custom event tracker
-│   │   ├── cloudinary.ts               # Unsigned upload pipeline with XMLHttpRequest progress
-│   │   └── firebase.ts                 # Firestore connection and initialization
-│   ├── services/                       # Data & State Services
-│   │   ├── authService.ts              # Session storage manager & authentication provider
-│   │   └── blogStorage.ts              # Firestore CRUD operations, in-memory cache & event dispatcher
-│   ├── types/
-│   │   └── blog.ts                     # TypeScript definitions for blogs, stats, and auth
-│   ├── App.tsx                         # Core router, page orchestrator, public views & SEO manager
-│   ├── index.css                       # Tailwind v4 theme, fonts, custom scrollbars, keyframes
-│   ├── main.tsx                        # React application DOM entry point
-│   └── vite-env.d.ts                   # Vite environment variable type declarations
-├── firestore.rules                     # Cloud Firestore security policy rules
-├── index.html                          # Root HTML with SEO tags & Organization schema
-├── package.json                        # Scripts and project dependencies
-├── tsconfig.json                       # TypeScript compiler options
-├── vercel.json                         # Vercel deployment routes and SPA rewrites
-└── vite.config.ts                      # Vite configuration + local auth dev server middleware
+websoul-site/
+├── api/                      # Vercel serverless functions
+│   ├── _lib/                 # Shared server code: auth, Firestore, rate limit, autopilot rules
+│   ├── auth/                 # login, logout, verify (admin session cookie)
+│   ├── autopilot.ts          # Blog Autopilot API (admin review + n8n automation key)
+│   ├── blogs.ts              # Blog CRUD for the admin and n8n
+│   └── upload-signature.ts   # Signed Cloudinary uploads
+├── dev/
+│   └── draft-preview.html    # Dev-only page the blog writer uses to check a draft (never built)
+├── public/                   # Static files served as-is
+│   ├── automations/          # Case-study screenshots (ai-hiring-agent, hospital-ai, payloadpipe)
+│   ├── projects/             # Portfolio project images
+│   ├── websoul_logo/         # Logo set for light and dark themes
+│   └── robots.txt, llms.txt, site.webmanifest, icons, og-image.png
+├── scripts/
+│   ├── prerender.mjs         # Build step: static HTML, head tags and sitemap for every route
+│   └── hash-password.mjs     # Hash an admin password for ADMIN_USERS
+├── src/
+│   ├── App.tsx               # App shell: routing, theme, intro, admin vs public layout
+│   ├── main.tsx              # Browser entry
+│   ├── entry-server.tsx      # Build-time entry used by the prerenderer
+│   ├── routes.ts             # URL → page resolution and per-page SEO metadata
+│   ├── pageChunks.ts         # Pages that load as separate chunks
+│   ├── pages/                # One file per routed page
+│   │   ├── admin/            # Admin panel (lazy-loaded): blogs, Autopilot review, login
+│   │   └── blog/             # Blog index and article page
+│   ├── components/           # Shared UI
+│   │   ├── layout/           # Nav, Footer, Logo, LogoIntro, ThemeToggle
+│   │   ├── sections/         # AboutSection, FAQSection
+│   │   ├── ui/               # Buttons, ServiceIcon
+│   │   └── blog/             # BlogArticle (article renderer), BlogCard, LatestBlogsSection
+│   ├── data/site.tsx         # Site content: projects, services, FAQs, page types
+│   ├── services/             # Blog storage, admin auth, Autopilot API client
+│   ├── lib/                  # analytics, cloudinary, links, lazyPage
+│   ├── motion/               # Scroll reveal and motion primitives
+│   ├── seo/head.ts           # <head> tags and JSON-LD
+│   ├── dev/draftPreview.tsx  # Script for dev/draft-preview.html
+│   └── types/blog.ts         # Blog types
+├── tests/                    # node --test suites (API rules, auth, links, uploads)
+├── firestore.rules           # Firestore security rules
+├── vercel.json               # Headers, redirects, rewrites
+└── vite.config.ts            # Vite config + local admin login middleware
 ```
 
 ---
@@ -165,7 +162,7 @@ npm run dev
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 > [!TIP]
-> The Vite dev server includes a custom middleware plugin (`authDevPlugin`) in [vite.config.ts](file:///home/hamza/Projects/websoul/vite.config.ts) that intercepts `/api/auth/login` locally, allowing full admin login testing without deploying serverless functions.
+> The Vite dev server includes a custom middleware plugin (`authDevPlugin`) in `vite.config.ts` that intercepts `/api/auth/login` locally, allowing full admin login testing without deploying serverless functions.
 
 ### 4. Build for Production
 ```bash
@@ -178,13 +175,18 @@ Generates the optimized static build in the `dist/` directory.
 npm run preview
 ```
 
+### 6. Run the Tests
+```bash
+npm test
+```
+
 ---
 
 ## Deployment
 
 This project is pre-configured for deployment on **Vercel**:
-- [vercel.json](file:///home/hamza/Projects/websoul/vercel.json) redirects apex traffic (`websoul.tech` and legacy `websoul.tech`) to `www.websoul.tech` and maps all SPA routes to `/index.html`.
-- Serverless endpoints in `api/auth/*.ts` are automatically detected and deployed as Vercel serverless functions.
+- `vercel.json` redirects `websoul.tech` to `www.websoul.tech`, keeps old URLs working with permanent redirects, and serves the prerendered pages.
+- Serverless endpoints in `api/` are automatically detected and deployed as Vercel serverless functions.
 
 ---
 

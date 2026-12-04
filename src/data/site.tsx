@@ -99,7 +99,7 @@ export const PROJECTS: Project[] = [
     result: "Routines, chores and habit tracking for the whole family",
     category: "Web App",
     tags: ["React", "TypeScript", "Tailwind CSS", "PWA"],
-    image: "/projects/familyimg.webp",
+    image: "/projects/family.webp",
     liveUrl: "https://family-dashboard-mu-ten.vercel.app/",
     challenge: "Managing morning and evening family routines, chore tracking, and daily habit reminders across multiple family members was fragmented and hard to track.",
     solution: "Created a colorful, intuitive web application allowing family members to set morning/evening routines, check off daily habits, track points, and sync family progress in real time."
@@ -111,7 +111,7 @@ export const PROJECTS: Project[] = [
     result: "Premium detailing site with tiered pricing and online booking",
     category: "Landing Page",
     tags: ["React", "Tailwind CSS", "Booking API", "Web Design"],
-    image: "/projects/Leoimg.webp",
+    image: "/projects/leo.webp",
     liveUrl: "https://www.leosteamwash.com/",
     challenge: "Premium steam auto detailing service in Edinburgh needed a high-end luxury digital storefront to showcase eco-friendly steam technology and convert vehicle owners.",
     solution: "Crafted an elegant dark-theme website featuring interactive tier pricing (Gold, Silver, Platinum), service area highlights, steam technology benefits, and instant online booking."
@@ -123,7 +123,7 @@ export const PROJECTS: Project[] = [
     result: "Fast, SEO-ready blog and content platform",
     category: "Web App",
     tags: ["Next.js", "React", "Tailwind CSS"],
-    image: "/projects/huntingimg.webp",
+    image: "/projects/hunting.webp",
     challenge: "Needed a fast, clean blogging engine built with modern React & Next.js to share development tutorials and articles with optimal readability and SEO.",
     solution: "Engineered a dynamic, light-weight blog with Next.js, featuring optimized content rendering, search capabilities, responsive typography, and fast page load times."
   },
@@ -134,7 +134,7 @@ export const PROJECTS: Project[] = [
     result: "Automated VIN lookups with tiered report packages",
     category: "Web App",
     tags: ["React", "TypeScript", "Automotive API"],
-    image: "/projects/motosimg.webp",
+    image: "/projects/motos.webp",
     challenge: "Car buyers and automotive enthusiasts needed a fast, reliable way to access official title history, accident records, and theft data from reputable vehicle information sources.",
     solution: "Engineered a clean vehicle history portal featuring automated VIN lookup, tiered pricing packages, and instant downloadable report generation."
   },
@@ -145,7 +145,7 @@ export const PROJECTS: Project[] = [
     result: "Student housing reviews with property search",
     category: "Web Design",
     tags: ["React", "Next.js", "Tailwind CSS"],
-    image: "/projects/uniletimg.webp",
+    image: "/projects/unilet.webp",
     challenge: "Students needed a trustworthy platform to share rental experiences, rate student accommodation, and find top-rated housing options near universities.",
     solution: "Built a community-driven student housing review website featuring property search, verified rating systems, and interactive landlord review submissions."
   }

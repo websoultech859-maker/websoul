@@ -5,7 +5,7 @@ const automationProjects = [
     category: 'AI VOICE & PROCTORING',
     description:
       'Autonomous recruitment engine that conducts dynamic voice interviews, enforces real-time MediaPipe anti-cheat proctoring, and automatically syncs Google Calendar invites.',
-    image: '/ai-hiring-agent/Screenshot 2026-10-22 132405.png',
+    image: '/automations/ai-hiring-agent/dashboard.webp',
     imageAlt: 'Autonomous AI Hiring Agent recruiter dashboard and screening metrics',
     tags: ['Gemini AI', 'MediaPipe', 'Web Speech API', 'Google Calendar', 'MySQL', 'Next.js'],
     page: 'ai-hiring-agent' as const,

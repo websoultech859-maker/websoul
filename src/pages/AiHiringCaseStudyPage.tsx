@@ -8,8 +8,7 @@ const UI_SCREENS = [
     id: 'dashboard',
     label: 'Recruiter Dashboard & Pipeline',
     shortLabel: 'Pipeline & Metrics',
-    filename: 'Screenshot 2026-10-22 132405.png',
-    src: '/ai-hiring-agent/Screenshot 2026-10-22 132405.png',
+    src: '/automations/ai-hiring-agent/dashboard.webp',
     alt: 'Recruiter Dashboard & Pipeline Overview displaying active jobs, candidate submissions, test metrics and scorecards',
     badge: 'Recruiter Operations Hub',
     description:
@@ -25,8 +24,7 @@ const UI_SCREENS = [
     id: 'profile',
     label: 'Recruiter Profile, Scheduling Limits & Working Hours',
     shortLabel: 'Working Hours & Limits',
-    filename: 'Screenshot 2026-10-22 132438.png',
-    src: '/ai-hiring-agent/Screenshot 2026-10-22 132438.png',
+    src: '/automations/ai-hiring-agent/profile.webp',
     alt: 'Recruiter Profile, Scheduling Limits, Working Hours and Timezone Configuration',
     badge: 'Availability Engine',
     description:
@@ -42,8 +40,7 @@ const UI_SCREENS = [
     id: 'calendar',
     label: 'Automated Google Calendar & Meet Sync',
     shortLabel: 'Google Calendar & Meet',
-    filename: 'Screenshot 2026-10-22 132459.png',
-    src: '/ai-hiring-agent/Screenshot 2026-10-22 132459.png',
+    src: '/automations/ai-hiring-agent/calendar.webp',
     alt: 'Automated Google Calendar & Google Meet synchronization for candidate interviews',
     badge: 'Google Workspace Cloud Sync',
     description:

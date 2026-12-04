@@ -10,7 +10,10 @@ import { firestoreStore } from './_lib/firestoreStore.js';
 async function notifyPublish(id: string): Promise<void> {
   const url = process.env.N8N_BLOG_PUBLISH_URL;
   if (!url) throw new Error('N8N_BLOG_PUBLISH_URL is not set');
-  const res = await fetch(url, {
+  // Never echo the value: if a key was pasted here by mistake, the error would show it in the admin.
+  if (!/^https:\/\/\S+$/.test(url.trim()))
+    throw new Error('N8N_BLOG_PUBLISH_URL in Vercel is not a web address. Set it to the n8n Blog Publish webhook URL and redeploy.');
+  const res = await fetch(url.trim(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Automation-Key': process.env.AUTOMATION_API_KEY || '' },
     body: JSON.stringify({ id }),

@@ -1,0 +1,375 @@
+/* ==========================================================================
+   WEBSOUL SERVICES PAGE — PREMIUM DESIGN SYSTEM (LIGHT + DARK)
+   Scoped under .services-experience so unrelated pages are never affected.
+   ========================================================================== */
+
+.services-experience {
+  --svc-cyan: #06b6d4;
+  --svc-blue: #2563eb;
+  --svc-indigo: #4f46e5;
+  --svc-violet: #7c3aed;
+  --svc-emerald: #059669;
+  --svc-amber: #d97706;
+  --svc-rose: #e11d48;
+}
+
+html.dark .services-experience {
+  --svc-cyan: #22d3ee;
+  --svc-blue: #60a5fa;
+  --svc-indigo: #818cf8;
+  --svc-violet: #a78bfa;
+  --svc-emerald: #34d399;
+  --svc-amber: #fbbf24;
+  --svc-rose: #fb7185;
+}
+
+/* Hero background lighting & architectural grid */
+.svc-hero-bg {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(60% 50% at 15% 15%, rgba(14, 165, 233, 0.11) 0%, transparent 65%),
+    radial-gradient(50% 45% at 85% 20%, rgba(99, 102, 241, 0.1) 0%, transparent 65%),
+    radial-gradient(45% 40% at 50% 95%, rgba(6, 182, 212, 0.08) 0%, transparent 70%);
+}
+
+html.dark .svc-hero-bg {
+  background-color: #060b16;
+  background-image:
+    radial-gradient(55% 48% at 16% 14%, rgba(34, 211, 238, 0.15) 0%, transparent 65%),
+    radial-gradient(50% 45% at 84% 22%, rgba(139, 92, 246, 0.17) 0%, transparent 65%),
+    radial-gradient(50% 40% at 52% 96%, rgba(37, 99, 235, 0.16) 0%, transparent 70%);
+}
+
+.svc-grid-overlay {
+  background-image:
+    linear-gradient(rgba(11, 25, 44, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 25, 44, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+}
+
+html.dark .svc-grid-overlay {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+}
+
+/* Signature gradient text for Services page */
+.svc-gradient-text {
+  background: linear-gradient(135deg, #0b192c 0%, #1d4ed8 52%, #0891b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+html.dark .svc-gradient-text {
+  background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 50%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Glass cards — tailored independently for light & dark themes */
+.svc-glass {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 1px 2px rgba(11, 25, 44, 0.04),
+    0 10px 30px -15px rgba(11, 25, 44, 0.08);
+}
+
+html.dark .svc-glass {
+  background: rgba(13, 22, 40, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 18px 40px -20px rgba(0, 0, 0, 0.65);
+}
+
+/* Interactive service card with subtle accent border & elevation */
+.svc-card {
+  position: relative;
+  border-radius: 1.125rem;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 2px 10px -4px rgba(11, 25, 44, 0.05);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    background-color 0.28s ease;
+}
+
+html.dark .svc-card {
+  background: linear-gradient(180deg, rgba(16, 26, 48, 0.92) 0%, rgba(11, 18, 34, 0.96) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 14px 32px -18px rgba(0, 0, 0, 0.55);
+}
+
+.svc-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--card-accent, #06b6d4) 55%, transparent),
+    transparent 45%,
+    color-mix(in srgb, var(--card-accent-2, #6366f1) 45%, transparent)
+  );
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .svc-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--card-accent, #06b6d4) 38%, transparent);
+    box-shadow:
+      0 18px 36px -18px color-mix(in srgb, var(--card-accent, #06b6d4) 24%, rgba(11, 25, 44, 0.14)),
+      0 4px 12px -4px rgba(11, 25, 44, 0.06);
+  }
+
+  html.dark .svc-card:hover {
+    border-color: color-mix(in srgb, var(--card-accent, #22d3ee) 48%, transparent);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.07) inset,
+      0 20px 44px -20px color-mix(in srgb, var(--card-accent, #22d3ee) 36%, rgba(0, 0, 0, 0.7)),
+      0 0 24px -10px color-mix(in srgb, var(--card-accent, #22d3ee) 25%, transparent);
+  }
+
+  .svc-card:hover::before {
+    opacity: 1;
+  }
+}
+
+/* AI Workforce featured dark/light studio surface */
+.svc-workforce-band {
+  background:
+    radial-gradient(50% 40% at 15% 10%, rgba(14, 165, 233, 0.09) 0%, transparent 65%),
+    radial-gradient(50% 45% at 88% 85%, rgba(124, 58, 237, 0.08) 0%, transparent 65%),
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+html.dark .svc-workforce-band {
+  background:
+    radial-gradient(48% 38% at 15% 10%, rgba(34, 211, 238, 0.13) 0%, transparent 65%),
+    radial-gradient(48% 42% at 88% 85%, rgba(139, 92, 246, 0.16) 0%, transparent 65%),
+    linear-gradient(180deg, #070d1b 0%, #0b1326 100%);
+}
+
+/* Subtle floating animation for hero architectural visual */
+@keyframes svcFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes svcFloatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+  }
+}
+
+@keyframes svcPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes svcFlowBeam {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.svc-float-slow {
+  animation: svcFloat 6.5s ease-in-out infinite;
+}
+
+.svc-float-alt {
+  animation: svcFloatReverse 7.5s ease-in-out infinite;
+}
+
+.svc-pulse-ring {
+  animation: svcPulseRing 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.svc-flow-beam {
+  animation: svcFlowBeam 2.4s linear infinite;
+}
+
+/* Horizontal tab scroll bar hidden cleanly on small screens */
+.svc-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.svc-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   DYNAMIC CATEGORY HERO THEMES & TRANSITIONS (LIGHT + DARK)
+   ========================================================================== */
+
+@keyframes svcHeroEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.svc-hero-enter {
+  animation: svcHeroEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 01 — Web & Software: Electric Blue + Cyan */
+.svc-hero-web {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(58% 52% at 12% 16%, rgba(37, 99, 235, 0.12) 0%, transparent 65%),
+    radial-gradient(50% 48% at 88% 20%, rgba(6, 182, 212, 0.12) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+html.dark .svc-hero-web {
+  background-color: #060c1a;
+  background-image:
+    radial-gradient(56% 50% at 14% 16%, rgba(37, 99, 235, 0.24) 0%, transparent 65%),
+    radial-gradient(50% 48% at 86% 24%, rgba(34, 211, 238, 0.16) 0%, transparent 65%),
+    linear-gradient(180deg, #060c1a 0%, #091327 100%);
+}
+
+/* 02 — AI & Automation: Electric Cyan + Neon Purple */
+.svc-hero-ai {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(56% 50% at 14% 18%, rgba(6, 182, 212, 0.13) 0%, transparent 65%),
+    radial-gradient(52% 48% at 86% 18%, rgba(139, 92, 246, 0.13) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #f6fcff 100%);
+}
+html.dark .svc-hero-ai {
+  background-color: #060a17;
+  background-image:
+    radial-gradient(54% 48% at 16% 16%, rgba(34, 211, 238, 0.2) 0%, transparent 65%),
+    radial-gradient(52% 48% at 86% 22%, rgba(139, 92, 246, 0.24) 0%, transparent 65%),
+    linear-gradient(180deg, #060a17 0%, #0b1126 100%);
+}
+
+/* 03 — CRM & Systems: Royal Purple + Indigo */
+.svc-hero-crm {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(56% 50% at 14% 16%, rgba(124, 58, 237, 0.12) 0%, transparent 65%),
+    radial-gradient(50% 48% at 88% 22%, rgba(79, 70, 229, 0.11) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
+}
+html.dark .svc-hero-crm {
+  background-color: #08091a;
+  background-image:
+    radial-gradient(56% 50% at 14% 16%, rgba(139, 92, 246, 0.23) 0%, transparent 65%),
+    radial-gradient(50% 48% at 86% 24%, rgba(99, 102, 241, 0.2) 0%, transparent 65%),
+    linear-gradient(180deg, #08091a 0%, #10122a 100%);
+}
+
+/* 04 — Growth & SEO: Emerald Green + Cyan */
+.svc-hero-growth {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(56% 50% at 14% 18%, rgba(5, 150, 105, 0.12) 0%, transparent 65%),
+    radial-gradient(50% 48% at 88% 20%, rgba(6, 182, 212, 0.11) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #f5fdf9 100%);
+}
+html.dark .svc-hero-growth {
+  background-color: #051118;
+  background-image:
+    radial-gradient(56% 50% at 15% 18%, rgba(16, 185, 129, 0.2) 0%, transparent 65%),
+    radial-gradient(50% 48% at 86% 22%, rgba(34, 211, 238, 0.16) 0%, transparent 65%),
+    linear-gradient(180deg, #051118 0%, #081824 100%);
+}
+
+/* 05 — Mobile Apps: Deep Blue + Violet */
+.svc-hero-mobile {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(56% 50% at 14% 18%, rgba(59, 130, 246, 0.12) 0%, transparent 65%),
+    radial-gradient(50% 48% at 86% 20%, rgba(124, 58, 237, 0.12) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #f7f8ff 100%);
+}
+html.dark .svc-hero-mobile {
+  background-color: #070b1b;
+  background-image:
+    radial-gradient(56% 50% at 15% 18%, rgba(59, 130, 246, 0.22) 0%, transparent 65%),
+    radial-gradient(50% 48% at 86% 22%, rgba(139, 92, 246, 0.22) 0%, transparent 65%),
+    linear-gradient(180deg, #070b1b 0%, #0d1229 100%);
+}
+
+/* 06 — Cloud & Support: Amber/Orange + Cyan */
+.svc-hero-cloud {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(56% 50% at 14% 18%, rgba(245, 158, 11, 0.12) 0%, transparent 65%),
+    radial-gradient(50% 48% at 88% 22%, rgba(6, 182, 212, 0.11) 0%, transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #fffbf5 100%);
+}
+html.dark .svc-hero-cloud {
+  background-color: #090c17;
+  background-image:
+    radial-gradient(56% 50% at 14% 18%, rgba(245, 158, 11, 0.19) 0%, transparent 65%),
+    radial-gradient(50% 48% at 86% 22%, rgba(34, 211, 238, 0.17) 0%, transparent 65%),
+    linear-gradient(180deg, #090c17 0%, #0d1324 100%);
+}
+
+/* Respect reduced motion across all Services animations */
+@media (prefers-reduced-motion: reduce) {
+  .svc-float-slow,
+  .svc-float-alt,
+  .svc-pulse-ring,
+  .svc-flow-beam,
+  .svc-hero-enter {
+    animation: none !important;
+  }
+
+  .svc-card {
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .svc-card:hover {
+    transform: none !important;
+  }
+}

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { pathFor, linkClick } from '../../lib/links';
+import { selectServiceCategory } from '../../lib/serviceNav';
 import { type Page } from '../../data/site';
 import { ThemeToggle } from './ThemeToggle';
 import { HeaderLogo } from './Logo';
+import { ServicesMegaMenu, MobileServicesAccordion } from './ServicesMegaMenu';
 
 export function Nav({
   currentPage,
@@ -19,17 +21,57 @@ export function Nav({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
-  // Hover intent: a short grace period so a slightly diagonal exit doesn't snap the menu shut.
+  // Hover intent: a short grace period so moving diagonally from navbar to mega menu never flickers.
   const closeTimer = useRef<number | undefined>(undefined);
+  const servicesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const servicesWrapperRef = useRef<HTMLDivElement | null>(null);
+
   const openServices = () => {
     window.clearTimeout(closeTimer.current);
     setServicesOpen(true);
   };
   const closeServicesSoon = () => {
     window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setServicesOpen(false), 120);
+    closeTimer.current = window.setTimeout(() => setServicesOpen(false), 160);
+  };
+  const closeServicesNow = () => {
+    window.clearTimeout(closeTimer.current);
+    setServicesOpen(false);
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  useEffect(() => {
+    setServicesOpen(false);
+  }, [currentPage]);
+
+  // Close desktop Mega Menu on Escape, outside click, or route change.
+  useEffect(() => {
+    if (!servicesOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeServicesNow();
+        servicesTriggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      const megaEl = document.getElementById('services-mega-menu');
+      if (
+        servicesWrapperRef.current?.contains(target) ||
+        megaEl?.contains(target)
+      ) {
+        return;
+      }
+      closeServicesNow();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [servicesOpen]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -70,15 +112,6 @@ export function Nav({
   ];
 
   const navLinkClass = (isActive: boolean) => `text-xs lg:text-sm transition-colors cursor-pointer link-underline ${isActive ? 'text-[#0B192C] dark:text-white font-semibold' : 'text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white'}`;
-
-  const serviceDropdownItems = [
-    { id: 'ai-automation', label: 'AI Automation', desc: 'Intelligent workflow & process automation' },
-    { id: 'ai-chatbots', label: 'AI Chatbots & Agentic AI', desc: 'Custom LLM agents and autonomous bots' },
-    { id: 'web-design', label: 'Website Design & Dev', desc: 'Custom digital experiences built from scratch' },
-    { id: 'ecommerce', label: 'E-commerce Solutions', desc: 'High-converting headless stores' },
-    { id: 'webapp', label: 'Web Apps & Digital Products', desc: 'Scalable full-stack SaaS and business tools' },
-    { id: 'maintenance', label: 'Maintenance & Support', desc: 'Security patches & priority support' },
-  ];
 
 
   return (
@@ -133,79 +166,83 @@ export function Nav({
               );
             })}
 
-            {/* Services dropdown */}
+            {/* Services Mega Menu */}
             <div
-              className="relative flex items-center"
-              onMouseEnter={openServices}
-              onMouseLeave={closeServicesSoon}
-              onFocus={openServices}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setServicesOpen(false);
+              ref={servicesWrapperRef}
+              className="flex items-center h-16"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') openServices();
               }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setServicesOpen(false);
+              onPointerLeave={(e) => {
+                if (e.pointerType === 'mouse') closeServicesSoon();
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  closeServicesNow();
+                }
               }}
             >
-              <a
-                href={pathFor('services')}
-                onClick={linkClick(() => navigate('services'))}
-                className={navLinkClass(currentPage === 'services')}
-              >
-                Services
-              </a>
+              <div className="inline-flex items-center gap-0.5 whitespace-nowrap">
+                <a
+                  href={pathFor('services')}
+                  onClick={linkClick(() => {
+                    const basePath = pathFor('services');
+                    const alreadyOnServices =
+                      typeof window !== 'undefined' &&
+                      window.location.pathname.replace(/\/$/, '') === basePath;
+                    selectServiceCategory(null);
+                    closeServicesNow();
+                    if (alreadyOnServices) {
+                      if (typeof window !== 'undefined' && window.location.hash) {
+                        window.history.pushState({ page: 'services', category: null }, '', basePath);
+                      }
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                      navigate('services');
+                    }
+                  })}
+                  className={navLinkClass(currentPage === 'services' || servicesOpen)}
+                >
+                  Services
+                </a>
 
-              {/* Dropdown — the outer layer is a transparent hover "bridge" (pt-3) so moving the
-                  pointer from "Services" down to the panel never leaves the hover area. */}
-              <div
-                data-open={servicesOpen ? '' : undefined}
-                className={`svc-menu absolute top-full left-0 pt-3 z-50 ${servicesOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
-              >
-              <div
-                className={`svc-panel w-72 rounded-2xl shadow-xl border ${
-                  darkMode
-                    ? 'bg-slate-900 border-slate-700/80'
-                    : 'bg-white border-slate-200'
-                }`}
-                style={{ backdropFilter: 'blur(12px)' }}
-              >
-                <div className="p-2">
-                  {serviceDropdownItems.map((item, i) => (
-                    <a
-                      href={pathFor('services')}
-                      key={item.id}
-                      style={{ '--i': i } as React.CSSProperties}
-                      onClick={linkClick(() => { navigate('services'); setServicesOpen(false); })}
-                      className={`svc-item w-full text-left px-3 py-2.5 rounded-xl group flex items-start gap-3 ${darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-50'
-                        }`}
-                    >
-                      <span className={`svc-dot w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${darkMode ? 'bg-blue-400' : 'bg-[#0B192C]'
-                        }`} />
-                      <div>
-                        <div className={`text-xs font-semibold ${darkMode ? 'text-slate-100 group-hover:text-white' : 'text-[#0B192C] group-hover:text-[#1E3A8A]'
-                          }`}>{item.label}</div>
-                        <div className={`text-[10px] leading-snug mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'
-                          }`}>{item.desc}</div>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-
-                <div className={`svc-foot px-4 py-2.5 border-t ${darkMode ? 'border-slate-700/60' : 'border-slate-100'
-                  }`}>
-                  <a
-                    href={pathFor('services')}
-                    onClick={linkClick(() => { navigate('services'); setServicesOpen(false); })}
-                    className={`text-[11px] font-medium flex items-center gap-1.5 transition-colors ${darkMode ? 'text-blue-400 hover:text-blue-300' : 'text-[#0B192C] hover:text-[#1E3A8A]'
-                      }`}
+                <button
+                  ref={servicesTriggerRef}
+                  type="button"
+                  aria-label="Toggle Services menu"
+                  aria-expanded={servicesOpen}
+                  aria-haspopup="true"
+                  aria-controls="services-mega-menu"
+                  onClick={() => setServicesOpen((prev) => !prev)}
+                  className={`inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                    currentPage === 'services' || servicesOpen
+                      ? 'text-[#0B192C] dark:text-white'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white'
+                  }`}
+                >
+                  <svg
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${servicesOpen ? 'rotate-180 text-blue-600 dark:text-cyan-400' : 'opacity-70'}`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
                   >
-                    View all services
-                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </a>
-                </div>
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
               </div>
-              </div>
+
+              <ServicesMegaMenu
+                open={servicesOpen}
+                darkMode={darkMode}
+                navigate={navigate}
+                onClose={closeServicesNow}
+                onMouseEnter={openServices}
+                onMouseLeave={closeServicesSoon}
+              />
             </div>
 
             {/* Remaining links (Automations, About, Blog, Contact) */}
@@ -299,40 +336,13 @@ export function Nav({
             })}
 
             {/* Mobile Services accordion */}
-            <div>
-              <button
-                onClick={() => setMobileServicesOpen(!mobileServicesOpen)}
-                className={`w-full text-lg sm:text-xl font-medium text-left px-4 py-3.5 rounded-xl transition-all cursor-pointer flex items-center justify-between min-h-[48px] ${currentPage === 'services'
-                  ? 'bg-slate-100 dark:bg-slate-800/90 text-[#0B192C] dark:text-white font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-[#0B192C] dark:hover:text-white'
-                  }`}
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                <span>Services</span>
-                <svg
-                  className={`w-5 h-5 transition-transform duration-200 ${mobileServicesOpen ? 'rotate-180' : ''}`}
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              <div className={`overflow-hidden transition-all duration-300 ${mobileServicesOpen ? 'max-h-96 mt-1' : 'max-h-0'}`}>
-                <div className="ml-4 flex flex-col gap-1 pb-1">
-                  {serviceDropdownItems.map((item) => (
-                    <a
-                      href={pathFor('services')}
-                      key={item.id}
-                      onClick={linkClick(() => { setMobileMenuOpen(false); navigate('services'); })}
-                      className="text-left px-4 py-2.5 rounded-xl text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-[#0B192C] dark:hover:text-white transition-all cursor-pointer"
-                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                    >
-                      {item.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <MobileServicesAccordion
+              open={mobileServicesOpen}
+              onToggle={() => setMobileServicesOpen((prev) => !prev)}
+              isActivePage={currentPage === 'services'}
+              navigate={navigate}
+              closeDrawer={() => setMobileMenuOpen(false)}
+            />
 
             {/* About, Blog, Contact */}
             {navLinks.slice(1).map((link) => {

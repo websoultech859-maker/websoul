@@ -1,5 +1,6 @@
 // Pure routing + per-route SEO metadata, shared by the browser app and the build-time prerenderer.
 import { PROJECTS, SERVICES, FAQS, type Page } from './data/site';
+import { SERVICE_CATEGORIES, SERVICES_FAQS } from './data/servicesData';
 import { breadcrumbs, webPage, ORG_ID, SITE_URL, NOT_FOUND_META, type HeadMeta } from './seo/head';
 
 const LEGAL_ROUTES: Record<string, Page> = {
@@ -135,14 +136,53 @@ export function pageMeta(page: Page, projectId = 1): HeadMeta {
       meta.imageAlt = `${project.title} — ${project.category} by Websoul`;
       return meta;
     }
-    case 'services':
+    case 'services': {
+      const detailedServicesSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Websoul Digital Engineering & AI Automation Services',
+        itemListElement: SERVICE_CATEGORIES.map((category, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'Service',
+            name: category.name,
+            description: category.description,
+            serviceType: category.name,
+            provider: { '@id': ORG_ID },
+            areaServed: 'Worldwide',
+            hasOfferCatalog: {
+              '@type': 'OfferCatalog',
+              name: category.name,
+              itemListElement: category.services.map((svc) => ({
+                '@type': 'Offer',
+                itemOffered: {
+                  '@type': 'Service',
+                  name: svc.name,
+                  description: svc.summary,
+                },
+              })),
+            },
+          },
+        })),
+      };
+      const servicesFaqSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: SERVICES_FAQS.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      };
       return make(
         '/services',
-        'Services — Web Development, AI & E-commerce | Websoul',
-        'Websites, web applications, AI automation, AI chatbots and agents, integrations, headless e-commerce, UI/UX design and ongoing maintenance from Websoul.',
+        'AI Automation & Web Development Services | Websoul',
+        'Custom web apps, AI agents, workflow automation, CRM systems, SEO, mobile apps and cloud engineering built by Websoul to streamline operations.',
         'Services',
-        [servicesSchema]
+        [detailedServicesSchema, servicesFaqSchema]
       );
+    }
     case 'automations':
       return make(
         '/automations',

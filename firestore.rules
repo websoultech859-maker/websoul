@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Blog posts: browsers may read PUBLISHED posts only; drafts stay private.
+    // Because rules are not filters, every browser query must itself filter on
+    // isPublished == true (see BlogStorageService.getPublishedBlogs and scripts/prerender.mjs),
+    // otherwise Firestore rejects the whole query.
+    // The admin panel reads drafts and saves changes through /api/blogs, which checks the admin
+    // session and uses the Firebase Admin SDK (server-side, not subject to these rules).
+    match /blogs/{blogId} {
+      allow get, list: if resource.data.isPublished == true;
+      allow write: if false;
+    }
+
+    // Everything else (including loginAttempts) is closed to browsers.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

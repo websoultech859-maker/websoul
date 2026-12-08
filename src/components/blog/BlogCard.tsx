@@ -10,7 +10,7 @@ interface BlogCardProps {
 }
 
 export const BlogCard: React.FC<BlogCardProps> = ({ blog, onReadMore, featured = false }) => {
-  const formattedDate = new Date(blog.publishDate).toLocaleDateString('en-US', {
+  const formattedDate = new Date(blog.publishDate).toLocaleDateString('en-GB', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'

@@ -3,6 +3,9 @@ import { pathFor, linkClick, routeArgs } from '../../lib/links';
 import { resolveRoute } from '../../routes';
 import { BlogPost, BlogFormData } from '../../types/blog';
 import { formatBlogAuthor } from '../../services/blogStorage';
+import { BlogAuditForm } from './BlogAuditForm';
+import { trackEvent } from '../../lib/analytics';
+import { selectServiceCategory, categoryIdFromHash } from '../../lib/serviceNav';
 
 /** The article as visitors see it. The admin preview and the writer's page check render this too. */
 export const BlogArticle: React.FC<{
@@ -12,7 +15,7 @@ export const BlogArticle: React.FC<{
   nextPost?: BlogPost | null;
 }> = ({ blog, onNavigate, prevPost = null, nextPost = null }) => {
   // Format date
-  const formattedDate = !blog.publishDate ? 'Draft preview' : new Date(blog.publishDate).toLocaleDateString('en-US', {
+  const formattedDate = !blog.publishDate ? 'Draft preview' : new Date(blog.publishDate).toLocaleDateString('en-GB', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -117,6 +120,10 @@ export const BlogArticle: React.FC<{
       {/* Main Blog Content Body */}
       <div className="blog-prose space-y-6 text-[#334155] dark:text-slate-300 text-base sm:text-lg leading-relaxed">
         {renderRichContent(blog.content, onNavigate)}
+      </div>
+
+      <div className="mt-12">
+        <BlogAuditForm blog={blog} />
       </div>
 
       {/* Tags Section */}
@@ -409,7 +416,9 @@ function renderRichContent(content: string, onNavigate: (page: string, param?: s
 
 /** Client-side navigation for an internal path such as /automations/payloadpipe or /blog/<slug>. */
 function goTo(path: string, onNavigate: (page: string, param?: string | number) => void) {
-  const [page, param] = routeArgs(resolveRoute(path.split('#')[0]));
+  const [pathname, hash = ''] = path.split('#');
+  const [page, param] = routeArgs(resolveRoute(pathname));
+  if (page === 'services' && hash) selectServiceCategory(categoryIdFromHash(hash));
   onNavigate(page, param);
 }
 
@@ -419,6 +428,8 @@ function goTo(path: string, onNavigate: (page: string, param?: string | number) 
 function sanitizeUrl(rawUrl: string): string | null {
   if (!rawUrl) return null;
   const trimmed = rawUrl.trim();
+
+  if (/^#[A-Za-z0-9_-]+$/.test(trimmed)) return trimmed;
 
   // Allow internal relative paths starting with single '/' (disallow '//' protocol-relative)
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
@@ -458,6 +469,14 @@ function renderFormattedInlineText(text: string, onNavigate: (page: string, para
     if (!safeUrl) {
       // Disarm dangerous schemes (e.g. javascript:, data:, vbscript:) by rendering label safely without anchor
       parts.push(parseBoldAndCode(label));
+    } else if (safeUrl.startsWith('#')) {
+      parts.push(
+        <a key={`hash-${matchIndex}`} href={safeUrl}
+          onClick={() => trackEvent('audit_cta_click', { target: safeUrl })}
+          className="font-semibold text-blue-600 dark:text-blue-400 hover:underline inline">
+          {parseBoldAndCode(label)}
+        </a>
+      );
     } else if (safeUrl.startsWith('/')) {
       parts.push(
         <a

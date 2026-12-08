@@ -167,7 +167,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ onNavigate }) => {
                   </span>
                   <span>•</span>
                   <time dateTime={featuredBlog.publishDate}>
-                    {new Date(featuredBlog.publishDate).toLocaleDateString('en-US', {
+                    {new Date(featuredBlog.publishDate).toLocaleDateString('en-GB', {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric'

@@ -69,7 +69,7 @@ function Check() {
 }
 
 const keyFacts = [
-  { value: '24/7', label: 'patient replies', note: 'on WhatsApp, or SMS for US practices' },
+  { value: '24/7', label: 'patient replies', note: 'on WhatsApp or SMS' },
   { value: '57 / 57', label: 'end-to-end checks passed', note: 'in a real browser, on a new and an upgraded database, Oct 2026' },
   { value: '2', label: 'reminders per visit', note: 'a day before and 2 hours before; each can be switched off' },
   { value: '0', label: 'cross-clinic reads', note: 'in every isolation attack we ran' },
@@ -105,9 +105,9 @@ const features = [
   { title: 'Booking by chat', body: 'Patients see free times for the right doctor and book, move or cancel in a few messages, in the language they write in.' },
   { title: 'Reminders', body: 'An automatic message a day before and 2 hours before each visit. Patients can reply to move or cancel, which frees the slot.' },
   { title: 'Ratings and reviews', body: 'After the visit the patient rates it 1 to 5. A 4 or 5 gets the clinic\'s Google review link; a 1 to 3 gets an apology and alerts the clinic.' },
-  { title: 'Real clinic schedules', body: 'Up to three sittings a day per doctor (morning and evening OPD), leave days and clinic holidays. Patients are never offered those times.' },
+  { title: 'Real clinic schedules', body: 'Up to three sittings a day per doctor (for example morning and evening clinics), leave days and clinic holidays. Patients are never offered those times.' },
   { title: 'Lab report notices', body: 'When the lab system sends a report, the patient is told it is ready and critical results alert the clinic at once. Results never go in the chat.' },
-  { title: 'WhatsApp or SMS', body: 'Pakistan runs on WhatsApp; US practices can add a text-message number. Each patient is messaged on the channel they use, and STOP is respected.' },
+  { title: 'WhatsApp or SMS', body: 'Most UK patients already use WhatsApp, and SMS covers everyone else. Each patient is messaged on the channel they use, and STOP is respected.' },
 ];
 
 const proofs = [
@@ -129,17 +129,15 @@ const safety = [
 ];
 
 const audiences = [
-  { title: 'Private clinics in Pakistan', body: 'Multi-doctor clinics and small hospitals with busy OPDs, where patients already message on WhatsApp in English or Urdu.' },
+  { title: 'Independent UK clinics', body: 'Private GP, dental, physiotherapy and specialist clinics with busy appointment books, where patients would rather message than phone.' },
   { title: 'Specialist practices', body: 'Dental, skin, gynae, paediatrics, eye, physiotherapy and fertility clinics that run on appointments.' },
-  { title: 'Independent US practices', body: 'Family, pediatric, dental and urgent-care practices, on WhatsApp for Spanish-speaking patients and SMS for everyone else.' },
   { title: 'Clinic groups', body: 'Each clinic has its own number, schedule, staff and settings, and the operator sees every clinic\'s health and usage in one console.' },
 ];
 
 const faqs = [
   { q: 'Does the assistant give medical advice?', a: 'No. It answers questions about doctors, timings, fees, appointments and reports, and passes anything clinical to the clinic\'s staff.' },
   { q: 'Do patients need to install anything?', a: 'No. Patients write to the clinic\'s WhatsApp number, or text its SMS number, exactly as they would message a person.' },
-  { q: 'Which languages does it speak?', a: 'It replies in the language the patient writes in, including English, Urdu and Spanish. Reminder templates use one language per clinic once Meta approves them.' },
-  { q: 'What about HIPAA for US practices?', a: 'US practices get a separate setup in which every provider holding patient data signs a Business Associate Agreement, and we sign one with the practice before any patient data flows. Meta does not sign one for WhatsApp, so patients opt in to WhatsApp in writing.' },
+  { q: 'Which languages does it speak?', a: 'It replies in the language the patient writes in. Reminder templates use one language per clinic once Meta approves them.' },
   { q: 'Can it connect to our practice software?', a: 'Not yet. It runs on its own schedule and dashboard today. Integration with a hospital or practice system can be quoted as a separate project.' },
   { q: 'Who can see our patients\' information?', a: 'Your own staff, through their logins, and the Websoul team operating the service. Our owner console shows health and billing, never patient details.' },
 ];
@@ -252,8 +250,8 @@ export function HospitalAiPage({ navigate }: { navigate: (page: any, id?: number
                 <h3 className="text-xs font-mono-tech uppercase tracking-widest text-[#64748B] dark:text-slate-400 mb-3">Patient</h3>
                 <ul className="space-y-2.5">
                   {[
-                    ['WhatsApp', 'Pakistan and the US'],
-                    ['SMS', 'US practices, by Twilio'],
+                    ['WhatsApp', 'UK patients'],
+                    ['SMS', 'UK mobile numbers, by Twilio'],
                     ['Lab system', 'Reports posted securely'],
                   ].map(([n, d]) => (
                     <li key={n} className="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 px-3 py-2.5">
@@ -462,16 +460,10 @@ export function HospitalAiPage({ navigate }: { navigate: (page: any, id?: number
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 max-w-4xl">
             {[
               {
-                name: 'Clinics in Pakistan',
-                price: 'From PKR 17,999',
-                setup: 'Setup from PKR 30,000',
-                points: ['WhatsApp assistant, reminders and ratings', 'Dashboard and staff logins', 'Monthly billing, 14-day trial', 'WhatsApp message fees are billed by Meta to the clinic'],
-              },
-              {
-                name: 'Practices in the US',
-                price: 'From USD 349',
-                setup: 'Setup from USD 1,000 · 12-month agreement',
-                points: ['WhatsApp and SMS, English and Spanish', 'Message fees included up to the plan limits', 'Dashboard and staff logins', 'HIPAA setup and BAA arranged before go-live'],
+                name: 'UK clinics',
+                price: 'From £549',
+                setup: 'Setup from £1,495',
+                points: ['WhatsApp and SMS assistant, reminders and ratings', 'Up to 400 appointments and 300 SMS a month', 'Dashboard and staff logins', 'Prices exclude VAT; WhatsApp message fees are billed by Meta to the clinic'],
               },
             ].map((p, i) => (
               <Reveal key={p.name} delay={i * 70}>

@@ -46,9 +46,10 @@ async function conflict(store: Store, id: string, verb: string): Promise<Result>
   return fail(409, `This draft is ${String(d.status).replace('_', ' ')}, so it can't be ${verb}.`);
 }
 
-async function slugTaken(store: Store, siteId: string, slug: unknown, exceptId?: string): Promise<boolean> {
+async function slugTaken(store: Store, siteId: string, slug: unknown, exceptId?: string, refresh = false): Promise<boolean> {
   const items = await store.list(QUEUE, ['siteId', siteId]);
-  return items.some((d) => d.slug === slug && d.id !== exceptId && d.status !== 'rejected');
+  // A refresh replaces a live post, so its own published (or failed-then-published) history doesn't block it.
+  return items.some((d) => d.slug === slug && d.id !== exceptId && d.status !== 'rejected' && !(refresh && d.status === 'published'));
 }
 
 type Handler = (deps: Deps, body: Json) => Promise<Result>;
@@ -180,7 +181,8 @@ const automation: Record<string, Handler> = {
     const blog: Json = { ...cleanBlog(d), isPublished: false, isFeatured: false };
     const reviewNotes = str(d.reviewNotes, 'Review notes', 20_000);
     const revisionOf = d.id ? cleanId(d.id) : undefined;
-    if (await slugTaken(store, siteId, blog.slug, revisionOf)) return fail(409, `The URL slug "${blog.slug}" is already used on this site.`);
+    const refresh = d.refresh === true;
+    if (await slugTaken(store, siteId, blog.slug, revisionOf, refresh)) return fail(409, `The URL slug "${blog.slug}" is already used on this site.`);
 
     if (revisionOf) {
       const current = await store.get(QUEUE, revisionOf);
@@ -191,7 +193,7 @@ const automation: Record<string, Handler> = {
 
     const topicId = d.topicId ? cleanId(d.topicId) : '';
     const id = await store.add(QUEUE, {
-      ...blog, siteId, topicId, reviewNotes, status: 'pending_review', revision: 1, changeRequests: [], createdAt: now(), updatedAt: now(),
+      ...blog, siteId, topicId, reviewNotes, refresh, status: 'pending_review', revision: 1, changeRequests: [], createdAt: now(), updatedAt: now(),
     });
     if (topicId && (await store.get(TOPICS, topicId))) await store.update(TOPICS, topicId, { status: 'used', updatedAt: now() });
     return ok({ success: true, id, revision: 1 });

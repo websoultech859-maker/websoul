@@ -82,7 +82,7 @@ export function blogMeta(blog: BlogPost): HeadMeta {
         author: { '@type': 'Organization', '@id': ORG_ID, name: 'Websoul', url: `${SITE_URL}/about` },
         publisher: { '@id': ORG_ID },
         keywords: [blog.focusKeyword, blog.category, ...(blog.tags || [])].filter(Boolean).join(', '),
-        inLanguage: 'en-US',
+        inLanguage: 'en-GB',
       },
       breadcrumbs([
         ['Blog', `${SITE_URL}/blog`],

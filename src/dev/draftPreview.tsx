@@ -8,6 +8,7 @@ import ReactDOM from 'react-dom/client';
 import '../index.css';
 import { BlogArticle } from '../components/blog/BlogArticle';
 import { pathFor } from '../lib/links';
+import { categoryIdFromHash } from '../lib/serviceNav';
 
 // Every onNavigate call, so the report can click each internal link and see where it goes.
 const navs: Array<[string, (string | number)?]> = [];
@@ -42,13 +43,16 @@ function report() {
   }
   // Click every internal link: it must open the page its address names.
   document.querySelectorAll<HTMLAnchorElement>('article a[href^="/"]').forEach((a) => {
-    const href = a.getAttribute('href')!.replace(/\/$/, '') || '/';
+    const [path, hash = ''] = a.getAttribute('href')!.split('#');
+    const href = path.replace(/\/$/, '') || '/';
     navs.length = 0;
     a.click();
     const [page, param] = navs[0] || [];
     if (!page) problems.push(`link does nothing when clicked: ${say(a)} -> ${href}`);
     else if (page === '404' || pathFor(page, param) !== href)
       problems.push(`link opens the wrong page: ${say(a)} -> ${href} opened "${page}"`);
+    else if (hash && (page !== 'services' || !categoryIdFromHash(hash)))
+      problems.push(`link points at a section that doesn't exist: ${say(a)} -> ${href}#${hash}`);
   });
   const out = document.createElement('pre');
   out.id = 'render-check';

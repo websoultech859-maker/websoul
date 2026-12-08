@@ -27,3 +27,15 @@ export function trackPageView(url: string, title?: string) {
     });
   }
 }
+
+/**
+ * Track custom user interactions or events in GA4
+ */
+export function trackEvent(action: string, params: Record<string, any> = {}) {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    window.gtag('event', action, {
+      ...params,
+      send_to: GA_MEASUREMENT_ID,
+    });
+  }
+}

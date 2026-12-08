@@ -1,5 +1,5 @@
 // Blog writes. The browser can no longer write to Firestore directly; every change passes
-// through here with a valid admin session, or (create only) the n8n X-Automation-Key.
+// through here with a valid admin session, or (create, and update by slug) the n8n X-Automation-Key.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { requireAdmin, requireAutomation } from './_lib/auth.js';
 import { cleanBlog, cleanId, InputError, type Json } from './_lib/blogClean.js';
@@ -16,9 +16,9 @@ function plain(data: Json): Json {
   return out;
 }
 
-/** The n8n automation key may only add new posts — never edit, delete, toggle or read drafts. */
+/** The n8n automation key may add posts and refresh a live post found by its slug. Never delete, toggle or read drafts. */
 export function allowedForAutomation(action: unknown): boolean {
-  return action === 'create';
+  return action === 'create' || action === 'update';
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -62,7 +62,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === 'create' || action === 'update') {
       const blog = cleanBlog(body?.data);
-      const id = action === 'update' ? cleanId(body?.id) : undefined;
+      let id = action === 'update' && !isAutomation ? cleanId(body?.id) : undefined;
+      if (action === 'update' && isAutomation) {
+        // A refresh approved in Autopilot: the live post is found by its slug, never by a caller-supplied id.
+        const match = await col.where('slug', '==', blog.slug).limit(1).get();
+        if (match.empty) return res.status(404).json({ error: `No live post has the slug "${blog.slug}".` });
+        id = match.docs[0].id;
+      }
       if (await slugTaken(blog.slug as string, id)) {
         return res.status(409).json({ error: `The URL slug "${blog.slug}" is already used by another article.` });
       }

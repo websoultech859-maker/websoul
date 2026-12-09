@@ -1,6 +1,7 @@
+import React from 'react';
 import { pathFor, linkClick } from '../../lib/links';
 import type { Page } from '../../data/site';
-import { SERVICE_CATEGORIES, CATEGORY_THEME_STYLES } from '../../data/servicesData';
+import { SERVICE_CATEGORIES } from '../../data/servicesData';
 import { Magnetic } from '../../motion';
 import { LucideIcon } from './ServiceIcons';
 import { renderUpgradedCategoryVisual } from './CategoryHeroVisuals';
@@ -167,6 +168,112 @@ const HERO_CONFIGS: Record<string, HeroConfig> = {
   },
 };
 
+const SERVICE_NAMES_BY_CATEGORY: Record<string, string[]> = Object.fromEntries(
+  SERVICE_CATEGORIES.map((cat) => [cat.id, cat.services.map((s) => s.name)])
+);
+
+interface MarqueeTheme {
+  stripClass: string;
+  itemClass: string;
+  dotClass: string;
+}
+
+const MARQUEE_THEMES: Record<string, MarqueeTheme> = {
+  'web-software': {
+    stripClass:
+      'border-blue-200/70 dark:border-blue-400/15 bg-white/55 dark:bg-[#071124]/60',
+    itemClass:
+      'text-[#1e3a5f]/85 hover:text-blue-700 dark:text-slate-200/85 dark:hover:text-cyan-300',
+    dotClass: 'text-blue-500/55 dark:text-cyan-400/55',
+  },
+  'ai-automation': {
+    stripClass:
+      'border-cyan-200/70 dark:border-cyan-400/15 bg-white/55 dark:bg-[#070f22]/60',
+    itemClass:
+      'text-[#153c4f]/85 hover:text-cyan-700 dark:text-slate-200/85 dark:hover:text-cyan-300',
+    dotClass: 'text-cyan-500/55 dark:text-violet-400/60',
+  },
+  'crm-systems': {
+    stripClass:
+      'border-violet-200/70 dark:border-violet-400/15 bg-white/55 dark:bg-[#0c0e24]/60',
+    itemClass:
+      'text-[#2c1e54]/85 hover:text-violet-700 dark:text-slate-200/85 dark:hover:text-violet-300',
+    dotClass: 'text-violet-500/55 dark:text-violet-400/55',
+  },
+  'digital-growth': {
+    stripClass:
+      'border-emerald-200/70 dark:border-emerald-400/15 bg-white/55 dark:bg-[#061520]/60',
+    itemClass:
+      'text-[#134234]/85 hover:text-emerald-700 dark:text-slate-200/85 dark:hover:text-emerald-300',
+    dotClass: 'text-emerald-500/55 dark:text-emerald-400/55',
+  },
+  'mobile-apps': {
+    stripClass:
+      'border-indigo-200/70 dark:border-indigo-400/15 bg-white/55 dark:bg-[#0a0f25]/60',
+    itemClass:
+      'text-[#1f2957]/85 hover:text-indigo-700 dark:text-slate-200/85 dark:hover:text-indigo-300',
+    dotClass: 'text-indigo-500/55 dark:text-indigo-400/55',
+  },
+  'cloud-maintenance': {
+    stripClass:
+      'border-amber-200/70 dark:border-amber-400/15 bg-white/55 dark:bg-[#0b1020]/60',
+    itemClass:
+      'text-[#4a2e0b]/85 hover:text-amber-700 dark:text-slate-200/85 dark:hover:text-amber-300',
+    dotClass: 'text-amber-500/60 dark:text-amber-400/55',
+  },
+};
+
+interface HeroServiceMarqueeProps {
+  categoryId: string;
+  label: string;
+  serviceNames: string[];
+}
+
+function HeroServiceMarquee({ categoryId, label, serviceNames }: HeroServiceMarqueeProps) {
+  const theme = MARQUEE_THEMES[categoryId] ?? MARQUEE_THEMES['web-software'];
+  const durationSeconds =
+    categoryId === 'web-software' ? 34 : Math.max(26, Math.round(serviceNames.length * 4.8));
+
+  return (
+    <div
+      aria-label={`${label} services`}
+      className={`relative z-10 border-t backdrop-blur-xs py-3.5 sm:py-4 ${theme.stripClass}`}
+    >
+      <div className="svc-hero-marquee">
+        <div
+          className="svc-hero-marquee-track"
+          style={{ '--marquee-duration': `${durationSeconds}s` } as React.CSSProperties}
+        >
+          {[0, 1, 2].map((dupIndex) => (
+            <div
+              key={dupIndex}
+              aria-hidden={dupIndex > 0 ? 'true' : undefined}
+              className="svc-hero-marquee-group"
+            >
+              {serviceNames.map((serviceName) => (
+                <span
+                  key={`${dupIndex}-${serviceName}`}
+                  className="inline-flex items-center shrink-0"
+                >
+                  <span
+                    className={`svc-hero-marquee-item px-4 sm:px-6 text-xs sm:text-[13px] md:text-sm font-medium tracking-[0.02em] whitespace-nowrap select-none cursor-default ${theme.itemClass}`}
+                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  >
+                    {serviceName}
+                  </span>
+                  <span aria-hidden="true" className={`text-xs select-none ${theme.dotClass}`}>
+                    •
+                  </span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CategoryHero({
   categoryId,
   navigate,
@@ -174,11 +281,15 @@ export function CategoryHero({
   onExploreClick,
 }: CategoryHeroProps) {
   const config = HERO_CONFIGS[categoryId] ?? HERO_CONFIGS['ai-automation'];
+  const categoryServiceNames = SERVICE_NAMES_BY_CATEGORY[config.id] ?? [];
+  const showServiceMarquee = categoryServiceNames.length > 0;
 
   return (
     <section
       key={config.id}
-      className={`${config.bgClass} relative overflow-hidden pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-18 lg:pb-20 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300`}
+      className={`${config.bgClass} relative overflow-hidden pt-24 sm:pt-28 lg:pt-32 ${
+        showServiceMarquee ? 'pb-0' : 'pb-14 sm:pb-18 lg:pb-20'
+      } border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300`}
     >
       <div className="svc-grid-overlay absolute inset-0 pointer-events-none" aria-hidden="true" />
       <div
@@ -190,7 +301,11 @@ export function CategoryHero({
         aria-hidden="true"
       />
 
-      <div className="svc-hero-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 relative z-10">
+      <div
+        className={`svc-hero-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 relative z-10 ${
+          showServiceMarquee ? 'pb-12 sm:pb-14 lg:pb-16' : ''
+        }`}
+      >
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
           <ol className="inline-flex flex-wrap items-center gap-2 text-xs font-mono-tech text-slate-500 dark:text-slate-400">
@@ -291,73 +406,15 @@ export function CategoryHero({
           </div>
         </div>
       </div>
+
+      {/* Bottom Infinite Service Names Marquee — Inside Category Hero Box */}
+      {showServiceMarquee && (
+        <HeroServiceMarquee
+          categoryId={config.id}
+          label={config.crumbLabel}
+          serviceNames={categoryServiceNames}
+        />
+      )}
     </section>
-  );
-}
-
-/* ==========================================================================
-   POLISHED CATEGORY NAVIGATION BAR DIRECTLY BELOW THE HERO
-   ========================================================================== */
-
-interface HeroCategoryNavBarProps {
-  selectedHeroCategory: string | null;
-  onSelectCategory: (categoryId: string | null) => void;
-}
-
-export function HeroCategoryNavBar({
-  selectedHeroCategory,
-  onSelectCategory,
-}: HeroCategoryNavBarProps) {
-  return (
-    <div
-      className="bg-slate-50/90 dark:bg-[#080E1C] border-b border-slate-200/80 dark:border-slate-800/90 transition-colors duration-300"
-      aria-label="Service category hero switcher"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-3.5">
-        <div className="svc-no-scrollbar flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 lg:justify-between">
-          <button
-            type="button"
-            onClick={() => onSelectCategory(null)}
-            aria-pressed={selectedHeroCategory === null}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-              selectedHeroCategory === null
-                ? 'bg-[#0B192C] text-white border-[#0B192C] dark:bg-white dark:text-slate-950 dark:border-white shadow-sm'
-                : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
-            }`}
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-          >
-            <span>Overview</span>
-          </button>
-
-          {SERVICE_CATEGORIES.map((category) => {
-            const isSelected = selectedHeroCategory === category.id;
-            const catTheme = CATEGORY_THEME_STYLES[category.theme];
-            return (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => onSelectCategory(category.id)}
-                aria-pressed={isSelected}
-                className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-                  isSelected
-                    ? `${catTheme.tabActive} shadow-sm`
-                    : 'bg-white dark:bg-slate-900/80 text-[#334155] dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
-                }`}
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                <span className={`font-mono-tech text-[10px] ${isSelected ? 'opacity-90' : 'text-slate-400 dark:text-slate-500'}`}>
-                  {category.number}
-                </span>
-                <LucideIcon
-                  name={category.icon}
-                  className={`w-3.5 h-3.5 shrink-0 ${isSelected ? '' : catTheme.iconText}`}
-                />
-                <span className="whitespace-nowrap">{category.shortName}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { AuditQuestion } from './ServiceAuditConfig';
+import type { AuditFormTheme } from './auditThemes';
 import { LucideIcon } from '../services/ServiceIcons';
 
 interface AuditStepTwoProps {
@@ -9,6 +10,7 @@ interface AuditStepTwoProps {
   businessType: string;
   timeline: string;
   error: string | null;
+  theme: AuditFormTheme;
   onToggleMulti: (val: string) => void;
   onSelectBusinessType: (val: string) => void;
   onSelectTimeline: (val: string) => void;
@@ -24,6 +26,7 @@ export function AuditStepTwo({
   businessType,
   timeline,
   error,
+  theme,
   onToggleMulti,
   onSelectBusinessType,
   onSelectTimeline,
@@ -49,10 +52,10 @@ export function AuditStepTwo({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onToggleMulti(opt)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${theme.ring} ${
                   selected
-                    ? 'bg-violet-600 text-white border-violet-500 dark:bg-violet-600 dark:border-violet-400 shadow-md shadow-violet-600/25 font-semibold'
-                    : 'bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 hover:border-violet-400/70 dark:hover:border-violet-400/60 hover:bg-violet-50/50 dark:hover:bg-violet-500/10'
+                    ? theme.optionSelected
+                    : `bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 ${theme.optionIdleHover}`
                 }`}
               >
                 <span
@@ -89,10 +92,10 @@ export function AuditStepTwo({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onSelectBusinessType(opt)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${theme.ring} ${
                   selected
-                    ? 'bg-violet-600 text-white border-violet-500 dark:bg-violet-600 dark:border-violet-400 shadow-md shadow-violet-600/25 font-semibold'
-                    : 'bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 hover:border-violet-400/70 dark:hover:border-violet-400/60 hover:bg-violet-50/50 dark:hover:bg-violet-500/10'
+                    ? theme.optionSelected
+                    : `bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 ${theme.optionIdleHover}`
                 }`}
               >
                 {opt}
@@ -119,10 +122,10 @@ export function AuditStepTwo({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onSelectTimeline(opt)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-center border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                className={`px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-center border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${theme.ring} ${
                   selected
-                    ? 'bg-violet-600 text-white border-violet-500 dark:bg-violet-600 dark:border-violet-400 shadow-md shadow-violet-600/25 font-semibold'
-                    : 'bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 hover:border-violet-400/70 dark:hover:border-violet-400/60 hover:bg-violet-50/50 dark:hover:bg-violet-500/10'
+                    ? theme.optionSelected
+                    : `bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 ${theme.optionIdleHover}`
                 }`}
               >
                 {opt}
@@ -152,7 +155,7 @@ export function AuditStepTwo({
         <button
           type="button"
           onClick={onContinue}
-          className="group flex-1 py-3.5 px-6 rounded-xl font-bold text-sm sm:text-base text-white bg-violet-600 hover:bg-violet-500 active:scale-[0.99] shadow-lg shadow-violet-600/30 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0A1022]"
+          className={`group flex-1 py-3.5 px-6 rounded-xl font-bold text-sm sm:text-base active:scale-[0.99] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0A1022] ${theme.ctaButton}`}
           style={{ fontFamily: "'Space Grotesk', sans-serif" }}
         >
           <span>Continue</span>

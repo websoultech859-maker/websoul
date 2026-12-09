@@ -9,9 +9,7 @@ interface ServicesProcessAndFAQProps {
   navigate: (page: Page, id?: number) => void;
 }
 
-export function ServicesProcessAndFAQ({ navigate }: ServicesProcessAndFAQProps) {
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-
+export function ServicesExecutionMethod() {
   return (
     <div className="bg-white dark:bg-[#0B1120] transition-colors duration-300">
       {/* 5-Step Execution Method */}
@@ -64,7 +62,15 @@ export function ServicesProcessAndFAQ({ navigate }: ServicesProcessAndFAQProps) 
           </div>
         </div>
       </section>
+    </div>
+  );
+}
 
+export function ServicesFaqAndCta({ navigate }: ServicesProcessAndFAQProps) {
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  return (
+    <div className="bg-white dark:bg-[#0B1120] transition-colors duration-300">
       {/* Accessible Services FAQ Accordion */}
       <section
         className="py-14 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-200/80 dark:border-slate-800/80"
@@ -167,7 +173,7 @@ export function ServicesProcessAndFAQ({ navigate }: ServicesProcessAndFAQProps) 
               </span>
 
               <h2
-                className="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight mb-4"
+                className="text-2xl sm:text-3xl md:text-4xl font-bold !text-white tracking-tight mb-4"
                 style={{ fontFamily: "'Space Grotesk', sans-serif" }}
               >
                 Ready to Build Your Digital System or AI Workforce?

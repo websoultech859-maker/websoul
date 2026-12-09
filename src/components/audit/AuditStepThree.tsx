@@ -1,4 +1,5 @@
 import { LucideIcon } from '../services/ServiceIcons';
+import type { AuditFormTheme } from './auditThemes';
 
 export type ContactPreference = 'WhatsApp' | 'Phone call' | 'Email';
 
@@ -25,6 +26,7 @@ interface AuditStepThreeProps {
   submitLabel: string;
   loading: boolean;
   submitError: string | null;
+  theme: AuditFormTheme;
   onChange: <K extends keyof StepThreeValues>(key: K, value: StepThreeValues[K]) => void;
   onDismissError: () => void;
   onBack: () => void;
@@ -32,8 +34,8 @@ interface AuditStepThreeProps {
 
 const CONTACT_METHODS: ContactPreference[] = ['WhatsApp', 'Phone call', 'Email'];
 
-const FIELD_CLASS =
-  'contact-input-field w-full bg-slate-50 dark:bg-[#070C1A] border border-slate-200/95 dark:border-slate-700/85 rounded-xl px-4 py-3 text-[#0B192C] dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs sm:text-sm font-normal hover:border-violet-400/70 dark:hover:border-violet-400/60 focus:outline-none focus:bg-white dark:focus:bg-[#0A1124] focus:border-violet-600 dark:focus:border-violet-400 focus:ring-4 focus:ring-violet-500/15 dark:focus:ring-violet-500/20';
+const BASE_FIELD_CLASS =
+  'contact-input-field w-full bg-slate-50 dark:bg-[#070C1A] border border-slate-200/95 dark:border-slate-700/85 rounded-xl px-4 py-3 text-[#0B192C] dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs sm:text-sm font-normal focus:outline-none focus:bg-white dark:focus:bg-[#0A1124] focus:ring-4';
 
 export function AuditStepThree({
   values,
@@ -42,12 +44,14 @@ export function AuditStepThree({
   submitLabel,
   loading,
   submitError,
+  theme,
   onChange,
   onDismissError,
   onBack,
 }: AuditStepThreeProps) {
   const phoneRequired =
     values.preferredContact === 'WhatsApp' || values.preferredContact === 'Phone call';
+  const fieldClass = `${BASE_FIELD_CLASS} ${theme.inputAccent}`;
 
   return (
     <div className="svc-hero-enter space-y-4 sm:space-y-5">
@@ -75,7 +79,7 @@ export function AuditStepThree({
             htmlFor="audit-step3-name"
             className="block text-xs font-semibold text-[#0B192C] dark:text-slate-200 mb-1.5"
           >
-            Your name <span className="text-violet-600 dark:text-violet-400">*</span>
+            Your name <span className={theme.asterisk}>*</span>
           </label>
           <input
             id="audit-step3-name"
@@ -86,7 +90,7 @@ export function AuditStepThree({
             value={values.name}
             onChange={(e) => onChange('name', e.target.value)}
             placeholder="Jane Smith"
-            className={`${FIELD_CLASS} ${errors.name ? '!border-rose-400 dark:!border-rose-500' : ''}`}
+            className={`${fieldClass} ${errors.name ? '!border-rose-400 dark:!border-rose-500' : ''}`}
           />
           {errors.name && (
             <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{errors.name}</p>
@@ -98,7 +102,7 @@ export function AuditStepThree({
             htmlFor="audit-step3-email"
             className="block text-xs font-semibold text-[#0B192C] dark:text-slate-200 mb-1.5"
           >
-            Work email <span className="text-violet-600 dark:text-violet-400">*</span>
+            Work email <span className={theme.asterisk}>*</span>
           </label>
           <input
             id="audit-step3-email"
@@ -110,7 +114,7 @@ export function AuditStepThree({
             value={values.email}
             onChange={(e) => onChange('email', e.target.value)}
             placeholder="jane@company.com"
-            className={`${FIELD_CLASS} ${errors.email ? '!border-rose-400 dark:!border-rose-500' : ''}`}
+            className={`${fieldClass} ${errors.email ? '!border-rose-400 dark:!border-rose-500' : ''}`}
           />
           {errors.email && (
             <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{errors.email}</p>
@@ -132,10 +136,10 @@ export function AuditStepThree({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onChange('preferredContact', method)}
-                className={`px-2.5 py-2.5 rounded-xl text-xs font-semibold text-center border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                className={`px-2.5 py-2.5 rounded-xl text-xs font-semibold text-center border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${theme.ring} ${
                   selected
-                    ? 'bg-violet-600 text-white border-violet-500 dark:bg-violet-600 dark:border-violet-400 shadow-md shadow-violet-600/25'
-                    : 'bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 hover:border-violet-400/70 dark:hover:border-violet-400/60'
+                    ? theme.optionSelected
+                    : `bg-slate-50 dark:bg-[#0D162C] text-[#334155] dark:text-slate-300 border-slate-200/90 dark:border-slate-700/80 ${theme.optionIdleHover}`
                 }`}
               >
                 {method}
@@ -154,7 +158,7 @@ export function AuditStepThree({
           >
             Mobile / WhatsApp{' '}
             {phoneRequired ? (
-              <span className="text-violet-600 dark:text-violet-400">*</span>
+              <span className={theme.asterisk}>*</span>
             ) : (
               <span className="text-slate-400 font-normal">(optional)</span>
             )}
@@ -168,7 +172,7 @@ export function AuditStepThree({
             value={values.phone}
             onChange={(e) => onChange('phone', e.target.value)}
             placeholder="+44 7700 900077"
-            className={`${FIELD_CLASS} ${errors.phone ? '!border-rose-400 dark:!border-rose-500' : ''}`}
+            className={`${fieldClass} ${errors.phone ? '!border-rose-400 dark:!border-rose-500' : ''}`}
           />
           {errors.phone && (
             <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{errors.phone}</p>
@@ -190,7 +194,7 @@ export function AuditStepThree({
             value={values.website}
             onChange={(e) => onChange('website', e.target.value)}
             placeholder="https://yourcompany.com"
-            className={`${FIELD_CLASS} ${errors.website ? '!border-rose-400 dark:!border-rose-500' : ''}`}
+            className={`${fieldClass} ${errors.website ? '!border-rose-400 dark:!border-rose-500' : ''}`}
           />
           {errors.website && (
             <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{errors.website}</p>
@@ -213,11 +217,11 @@ export function AuditStepThree({
           value={values.notes}
           onChange={(e) => onChange('notes', e.target.value)}
           placeholder={notesPlaceholder}
-          className={`${FIELD_CLASS} resize-none leading-relaxed`}
+          className={`${fieldClass} resize-none leading-relaxed`}
         />
       </div>
 
-      {/* Back + Prominent Purple Submit Button */}
+      {/* Back + Service-Themed Submit Button */}
       <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-3 pt-1">
         <button
           type="button"
@@ -232,7 +236,7 @@ export function AuditStepThree({
         <button
           type="submit"
           disabled={loading}
-          className="group flex-1 py-3.5 px-6 rounded-xl font-bold text-xs sm:text-sm tracking-wider uppercase text-white bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-violet-600/30 hover:shadow-xl hover:shadow-violet-600/35 active:scale-[0.99] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0A1022]"
+          className={`group flex-1 py-3.5 px-6 rounded-xl font-bold text-xs sm:text-sm tracking-wider uppercase disabled:opacity-70 disabled:cursor-not-allowed active:scale-[0.99] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0A1022] ${theme.ctaButton}`}
           style={{ fontFamily: "'Space Grotesk', sans-serif" }}
         >
           {loading ? (

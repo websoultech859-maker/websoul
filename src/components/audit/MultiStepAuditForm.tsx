@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getAuditConfig } from './ServiceAuditConfig';
+import { getAuditConfig, type AuditServiceKey } from './ServiceAuditConfig';
+import { getAuditFormTheme } from './auditThemes';
 import { AuditProgressIndicator } from './AuditProgressIndicator';
+import { AuditServiceDropdown } from './AuditServiceDropdown';
 import { AuditStepOne } from './AuditStepOne';
 import { AuditStepTwo } from './AuditStepTwo';
 import {
@@ -19,6 +21,8 @@ import { LucideIcon } from '../services/ServiceIcons';
 interface MultiStepAuditFormProps {
   /** 'contact' on ContactPage, or one of the 6 service category IDs on ServicesPage. */
   serviceKey: string;
+  /** Enables an inline colorful service selector dropdown in the heading (used on ContactPage). */
+  allowServiceSelector?: boolean;
 }
 
 const INITIAL_STEP3: StepThreeValues = {
@@ -30,8 +34,18 @@ const INITIAL_STEP3: StepThreeValues = {
   notes: '',
 };
 
-export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
-  const config = getAuditConfig(serviceKey);
+export function MultiStepAuditForm({
+  serviceKey,
+  allowServiceSelector = false,
+}: MultiStepAuditFormProps) {
+  const [selectedServiceKey, setSelectedServiceKey] = useState<string>(serviceKey);
+
+  useEffect(() => {
+    setSelectedServiceKey(serviceKey);
+  }, [serviceKey]);
+
+  const config = getAuditConfig(selectedServiceKey);
+  const theme = getAuditFormTheme(config.key);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   // Step 1 state
@@ -211,19 +225,27 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
   };
 
   return (
-    <div className="rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#0A1022] border border-violet-200/95 dark:border-purple-500/35 shadow-[0_24px_65px_-20px_rgba(79,70,229,0.16)] dark:shadow-[0_28px_75px_-20px_rgba(0,0,0,0.75),0_0_40px_-18px_rgba(139,92,246,0.32)] relative overflow-hidden transition-colors duration-300">
-      {/* Subtle purple-cyan top rim */}
+    <div
+      className={`rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#0A1022] border relative transition-all duration-300 ${theme.cardBorder}`}
+    >
+      {/* Service-matched top rim clipped cleanly to card radius */}
       <div
-        className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-violet-600 via-purple-500 to-cyan-400"
+        className="pointer-events-none absolute inset-0 rounded-3xl overflow-hidden"
         aria-hidden="true"
-      />
+      >
+        <div
+          className={`absolute inset-x-0 top-0 h-[2.5px] transition-all duration-300 ${theme.topRim}`}
+        />
+      </div>
 
       {submitted ? (
         <div className="text-center py-8 sm:py-10 px-2 svc-hero-enter">
           <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-5 shadow-lg">
             <LucideIcon name="check-circle" className="w-8 h-8" />
           </div>
-          <span className="inline-block text-[10px] font-mono-tech uppercase tracking-widest text-cyan-700 dark:text-cyan-400 font-bold mb-2">
+          <span
+            className={`inline-block text-[10px] font-mono-tech uppercase tracking-widest font-bold mb-2 ${theme.eyebrowText}`}
+          >
             Audit Request Confirmed
           </span>
           <h3
@@ -238,7 +260,7 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
               {submittedSnapshot.name}
             </span>
             ! Our team is preparing your tailored{' '}
-            <span className="font-semibold text-violet-700 dark:text-violet-300">
+            <span className={`font-semibold ${theme.serviceHighlight}`}>
               {submittedSnapshot.serviceName}
             </span>{' '}
             recommendations and will reach out at{' '}
@@ -253,7 +275,7 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
               href="https://websoul.trafft.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-xs sm:text-sm text-white bg-violet-600 hover:bg-violet-500 shadow-md shadow-violet-600/25 transition-colors w-full sm:w-auto"
+              className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-xs sm:text-sm transition-all w-full sm:w-auto ${theme.ctaButton}`}
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
               <span>Book a 20-Min Strategy Call</span>
@@ -271,7 +293,32 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate>
-          <AuditProgressIndicator currentStep={step} timeEstimate={config.timeEstimate} />
+          {/* Top Colorful Service Selector Bar (Main Contact Form) */}
+          {allowServiceSelector && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-4 mb-5 border-b border-slate-100 dark:border-slate-800/90">
+              <div>
+                <span
+                  className={`block text-[10px] font-mono-tech uppercase tracking-widest font-semibold transition-colors duration-300 ${theme.eyebrowText}`}
+                >
+                  Select Service
+                </span>
+                <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Choose a service to tailor the audit questions below
+                </span>
+              </div>
+              <AuditServiceDropdown
+                selectedKey={config.key}
+                onSelect={(nextKey: AuditServiceKey) => setSelectedServiceKey(nextKey)}
+                align="right"
+              />
+            </div>
+          )}
+
+          <AuditProgressIndicator
+            currentStep={step}
+            timeEstimate={config.timeEstimate}
+            theme={theme}
+          />
 
           {/* Step Heading */}
           <div className="mb-6">
@@ -288,6 +335,7 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
             </p>
           </div>
 
+          <div key={config.key} className="svc-hero-enter">
           {step === 1 && (
             <AuditStepOne
               q1={config.step1.q1}
@@ -295,6 +343,7 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
               answer1={step1A1}
               answer2={step1A2}
               error={step1Error}
+              theme={theme}
               onSelectAnswer1={(val) => {
                 setStep1A1(val);
                 setStep1Error(null);
@@ -316,6 +365,7 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
               businessType={step2Business}
               timeline={step2Timeline}
               error={step2Error}
+              theme={theme}
               onToggleMulti={handleToggleMulti}
               onSelectBusinessType={(val) => {
                 setStep2Business(val);
@@ -341,6 +391,7 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
               submitLabel={config.submitLabel}
               loading={loading}
               submitError={submitError}
+              theme={theme}
               onChange={handleStep3Change}
               onDismissError={() => setSubmitError(null)}
               onBack={() => {
@@ -349,11 +400,12 @@ export function MultiStepAuditForm({ serviceKey }: MultiStepAuditFormProps) {
               }}
             />
           )}
+          </div>
 
           {/* Privacy Note with Lock Icon */}
           <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <svg
-              className="w-3.5 h-3.5 shrink-0 text-cyan-600 dark:text-cyan-400"
+              className={`w-3.5 h-3.5 shrink-0 transition-colors duration-300 ${theme.lockIcon}`}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

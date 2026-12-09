@@ -7,19 +7,20 @@ import {
   type DetailedServiceItem,
   type ServiceCategory,
 } from '../../data/servicesData';
-import { Reveal } from '../../motion';
 import { LucideIcon } from './ServiceIcons';
 
 interface ServicesExplorerProps {
   navigate: (page: Page, id?: number) => void;
   activeCategoryId: string;
   onSelectCategory: (id: string) => void;
+  showAllCategories?: boolean;
 }
 
 export function ServicesExplorer({
   navigate,
   activeCategoryId,
   onSelectCategory,
+  showAllCategories = false,
 }: ServicesExplorerProps) {
   const [selectedService, setSelectedService] = useState<{
     service: DetailedServiceItem;
@@ -48,99 +49,128 @@ export function ServicesExplorer({
   return (
     <section
       id="service-architecture"
-      className="py-16 sm:py-20 lg:py-24 scroll-mt-20 bg-white dark:bg-[#0B1120] transition-colors duration-300"
+      className="py-8 sm:py-10 lg:py-12 scroll-mt-20 bg-white dark:bg-[#0B1120] transition-colors duration-300"
       aria-labelledby="services-explorer-heading"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-        {/* Section Header */}
-        <Reveal>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
-            <div className="max-w-2xl">
-              <span className="text-xs font-mono-tech uppercase tracking-widest text-blue-700 dark:text-cyan-400 font-semibold block mb-2.5">
-                Service Architecture · 01 — 06
-              </span>
-              <h2
-                id="services-explorer-heading"
-                className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#0B192C] dark:text-white tracking-tight"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                Six Engineering Disciplines. One Unified Team.
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-[#475569] dark:text-slate-400 leading-relaxed">
-                Explore each practice area below. Select any service card to inspect the business
-                problem it solves, expected deliverables, and how we implement it.
-              </p>
+        {showAllCategories ? (
+          /* Main /services Overview: Unified All-Services Banner + 6 Core Service Cards */
+          <div id="panel-all-services">
+            {/* Unified All-Services Banner */}
+            <div className="rounded-2xl p-4 sm:p-6 mb-5 sm:mb-6 border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-blue-500/10 via-cyan-500/5 to-violet-500/8 dark:from-cyan-500/12 dark:via-blue-500/6 dark:to-violet-500/10 bg-slate-50/60 dark:bg-slate-900/65 relative overflow-hidden">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
+                <div className="flex items-start gap-4 max-w-3xl">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs bg-cyan-50 border-cyan-200/80 text-cyan-700 dark:bg-cyan-500/12 dark:border-cyan-400/30 dark:text-cyan-400">
+                    <LucideIcon name="layers" className="w-6 h-6 sm:w-7 sm:h-7" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold border bg-cyan-50 text-cyan-800 border-cyan-200/80 dark:bg-cyan-500/12 dark:text-cyan-300 dark:border-cyan-400/30">
+                        All Services
+                      </span>
+                      <span className="text-xs font-mono-tech text-slate-500 dark:text-slate-400">
+                        {SERVICE_CATEGORIES.length} core services
+                      </span>
+                    </div>
+                    <h2
+                      id="services-explorer-heading"
+                      className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0B192C] dark:text-white"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      All WebSoul Services
+                    </h2>
+                    <p className="mt-2 text-xs sm:text-sm md:text-base text-[#475569] dark:text-slate-300 leading-relaxed">
+                      From custom websites, SaaS platforms, and mobile apps to AI automation agents,
+                      custom CRMs, technical SEO, and cloud infrastructure — explore our six core
+                      engineering services built from scratch for real business growth.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+                  <a
+                    href={pathFor('contact')}
+                    onClick={linkClick(() => navigate('contact'))}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#0B192C] hover:bg-[#162d4f] dark:bg-blue-600 dark:hover:bg-blue-500 shadow-xs transition-colors cursor-pointer"
+                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  >
+                    <span>Build Your Custom Solution</span>
+                    <LucideIcon name="arrow-right" className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-xs font-mono-tech text-slate-500 dark:text-slate-400 shrink-0">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
-                {SERVICE_CATEGORIES.reduce((acc, c) => acc + c.services.length, 0)} Specialized Capabilities
-              </span>
+
+            {/* 6 Core Service Cards Grid (matching Navbar Services dropdown) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {SERVICE_CATEGORIES.map((category) => {
+                const catTheme = CATEGORY_THEME_STYLES[category.theme];
+                return (
+                  <article
+                    key={category.id}
+                    style={
+                      {
+                        '--card-accent': category.accentHex,
+                        '--card-accent-2': category.accentSecondaryHex,
+                      } as React.CSSProperties
+                    }
+                    className="svc-card p-4 sm:p-5 flex flex-col justify-between h-full group"
+                  >
+                    <div>
+                      {/* Compact Header: Icon + Service Name */}
+                      <div className="flex items-center gap-3 mb-2.5">
+                        <div
+                          className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 ${catTheme.iconBox} ${catTheme.iconText}`}
+                        >
+                          <LucideIcon name={category.icon} className="w-4 h-4" />
+                        </div>
+                        <h3
+                          className="text-base font-bold text-[#0B192C] dark:text-white leading-snug"
+                          style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                        >
+                          {category.shortName}
+                        </h3>
+                      </div>
+
+                      {/* Short 2-line Summary */}
+                      <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300/90 leading-relaxed line-clamp-2 mb-3.5">
+                        {category.description}
+                      </p>
+                    </div>
+
+                    {/* Compact Footer Interaction */}
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onSelectCategory(category.id)}
+                        className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-md ${catTheme.linkText}`}
+                        style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                      >
+                        <span>Explore Service</span>
+                        <LucideIcon
+                          name="arrow-right"
+                          className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                        />
+                      </button>
+
+                      <a
+                        href={pathFor('contact')}
+                        onClick={linkClick(() => navigate('contact'))}
+                        className="text-[11px] font-mono-tech font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white transition-colors"
+                      >
+                        Request scope →
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
-        </Reveal>
-
-        {/* Category Tabs Bar */}
-        <div
-          role="tablist"
-          aria-label="Service categories"
-          className="svc-no-scrollbar flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-2 mb-8 sm:mb-10 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap"
-        >
-          {SERVICE_CATEGORIES.map((category) => {
-            const isActive = category.id === activeCategory.id;
-            const catTheme = CATEGORY_THEME_STYLES[category.theme];
-            return (
-              <button
-                key={category.id}
-                type="button"
-                role="tab"
-                id={`tab-${category.id}`}
-                aria-selected={isActive}
-                aria-controls={`panel-${category.id}`}
-                onClick={() => onSelectCategory(category.id)}
-                className={`group shrink-0 inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-                  isActive
-                    ? `${catTheme.tabActive} shadow-md`
-                    : 'bg-slate-50/90 dark:bg-slate-900/80 text-[#334155] dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-white dark:hover:bg-slate-800/80'
-                }`}
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              >
-                <span
-                  className={`font-mono-tech text-[11px] ${
-                    isActive ? 'opacity-90' : 'text-slate-400 dark:text-slate-500'
-                  }`}
-                >
-                  {category.number}
-                </span>
-                <LucideIcon
-                  name={category.icon}
-                  className={`w-4 h-4 shrink-0 ${isActive ? '' : catTheme.iconText}`}
-                />
-                <span>{category.shortName}</span>
-                {category.featured && (
-                  <span
-                    className={`text-[10px] font-mono-tech uppercase px-1.5 py-0.5 rounded-md ${
-                      isActive
-                        ? 'bg-white/20 text-current'
-                        : 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300'
-                    }`}
-                  >
-                    Featured
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Category Banner */}
-        <div
-          id={`panel-${activeCategory.id}`}
-          role="tabpanel"
-          aria-labelledby={`tab-${activeCategory.id}`}
-        >
+        ) : (
+          /* Active Category Banner & Services */
+          <div id={`panel-${activeCategory.id}`}>
           <div
-            className={`rounded-2xl p-5 sm:p-7 mb-7 sm:mb-9 border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br ${theme.glowBg} bg-slate-50/60 dark:bg-slate-900/65 relative overflow-hidden`}
+            className={`rounded-2xl p-4 sm:p-6 mb-5 sm:mb-6 border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br ${theme.glowBg} bg-slate-50/60 dark:bg-slate-900/65 relative overflow-hidden`}
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
               <div className="flex items-start gap-4 max-w-3xl">
@@ -160,12 +190,13 @@ export function ServicesExplorer({
                       {activeCategory.services.length} services
                     </span>
                   </div>
-                  <h3
+                  <h2
+                    id="services-explorer-heading"
                     className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0B192C] dark:text-white"
                     style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                   >
                     {activeCategory.name}
-                  </h3>
+                  </h2>
                   <p className="mt-2 text-xs sm:text-sm md:text-base text-[#475569] dark:text-slate-300 leading-relaxed">
                     {activeCategory.description}
                   </p>
@@ -187,7 +218,7 @@ export function ServicesExplorer({
           </div>
 
           {/* Service Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {activeCategory.services.map((service) => (
               <article
                 key={service.id}
@@ -197,69 +228,36 @@ export function ServicesExplorer({
                     '--card-accent-2': activeCategory.accentSecondaryHex,
                   } as React.CSSProperties
                 }
-                className="svc-card p-5 sm:p-6 flex flex-col justify-between h-full group"
+                className="svc-card p-4 sm:p-5 flex flex-col justify-between h-full group"
               >
                 <div>
-                  {/* Icon + category tag */}
-                  <div className="flex items-start justify-between gap-3 mb-4">
+                  {/* Compact Header: Icon + Title */}
+                  <div className="flex items-center gap-3 mb-2.5">
                     <div
-                      className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 ${theme.iconBox} ${theme.iconText}`}
+                      className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 ${theme.iconBox} ${theme.iconText}`}
                     >
-                      <LucideIcon name={service.icon} className="w-5 h-5" />
+                      <LucideIcon name={service.icon} className="w-4 h-4" />
                     </div>
-                    {service.caseStudyRoute && (
-                      <a
-                        href={pathFor(service.caseStudyRoute)}
-                        onClick={linkClick(() => navigate(service.caseStudyRoute!))}
-                        className="inline-flex items-center gap-1 text-[11px] font-mono-tech font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:text-[#0B192C] dark:hover:text-cyan-300 border border-slate-200/80 dark:border-slate-700 transition-colors"
-                      >
-                        <span>Proven build</span>
-                        <LucideIcon name="external-link" className="w-3 h-3" />
-                      </a>
-                    )}
+                    <h3
+                      className="text-base font-bold text-[#0B192C] dark:text-white leading-snug"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      {service.name}
+                    </h3>
                   </div>
 
-                  {/* Title & What it does */}
-                  <h4
-                    className="text-lg font-bold text-[#0B192C] dark:text-white mb-2"
-                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                  >
-                    {service.name}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300/90 leading-relaxed mb-4">
+                  {/* Short 2-line Summary */}
+                  <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300/90 leading-relaxed line-clamp-2 mb-3.5">
                     {service.summary}
                   </p>
-
-                  {/* Business Problem Solved */}
-                  <div className="rounded-xl p-3 bg-slate-50/90 dark:bg-slate-900/75 border border-slate-200/70 dark:border-slate-800/90 mb-4">
-                    <div className="text-[10px] font-mono-tech uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold mb-1">
-                      Problem Solved
-                    </div>
-                    <p className="text-xs text-[#334155] dark:text-slate-300 leading-relaxed">
-                      {service.problemSolved}
-                    </p>
-                  </div>
-
-                  {/* Key Benefits */}
-                  <ul className="space-y-2 mb-5">
-                    {service.benefits.map((benefit, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-xs text-[#334155] dark:text-slate-300">
-                        <LucideIcon
-                          name="check-circle"
-                          className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${theme.bullet}`}
-                        />
-                        <span className="leading-snug">{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
 
-                {/* Card Footer Interaction */}
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-3">
+                {/* Compact Footer Interaction */}
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedService({ service, category: activeCategory })}
-                    className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-md ${theme.linkText}`}
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-md ${theme.linkText}`}
                     style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                   >
                     <span>Explore Service</span>
@@ -279,7 +277,7 @@ export function ServicesExplorer({
           </div>
 
           {/* Quick Category Switcher Footer */}
-          <div className="mt-8 pt-6 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="mt-6 pt-5 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 text-center sm:text-left">
               Need a combined engagement across multiple categories? We scope integrated web, AI, and cloud roadmaps together.
             </p>
@@ -301,6 +299,7 @@ export function ServicesExplorer({
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Accessible Service Detail Drawer / Modal */}
@@ -319,17 +318,15 @@ export function ServicesExplorer({
             <div className="flex items-start justify-between gap-4 mb-5">
               <div className="flex items-start gap-3.5">
                 <div
-                  className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${
-                    CATEGORY_THEME_STYLES[selectedService.category.theme].iconBox
-                  } ${CATEGORY_THEME_STYLES[selectedService.category.theme].iconText}`}
+                  className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${CATEGORY_THEME_STYLES[selectedService.category.theme].iconBox
+                    } ${CATEGORY_THEME_STYLES[selectedService.category.theme].iconText}`}
                 >
                   <LucideIcon name={selectedService.service.icon} className="w-6 h-6" />
                 </div>
                 <div>
                   <span
-                    className={`inline-block text-[10px] font-mono-tech uppercase tracking-wider px-2 py-0.5 rounded-full border mb-1.5 ${
-                      CATEGORY_THEME_STYLES[selectedService.category.theme].badge
-                    }`}
+                    className={`inline-block text-[10px] font-mono-tech uppercase tracking-wider px-2 py-0.5 rounded-full border mb-1.5 ${CATEGORY_THEME_STYLES[selectedService.category.theme].badge
+                      }`}
                   >
                     {selectedService.category.number} · {selectedService.category.name}
                   </span>
@@ -376,9 +373,8 @@ export function ServicesExplorer({
                     <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#334155] dark:text-slate-300">
                       <LucideIcon
                         name="check-circle"
-                        className={`w-4 h-4 mt-0.5 shrink-0 ${
-                          CATEGORY_THEME_STYLES[selectedService.category.theme].bullet
-                        }`}
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${CATEGORY_THEME_STYLES[selectedService.category.theme].bullet
+                          }`}
                       />
                       <span>{b}</span>
                     </li>

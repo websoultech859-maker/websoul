@@ -218,7 +218,7 @@ export function ContactPage() {
 
           {/* Right Column: Complete 3-Step Interactive Audit Form */}
           <Reveal delay={90} className="lg:col-span-7">
-            <MultiStepAuditForm serviceKey="contact" />
+            <MultiStepAuditForm serviceKey="ai-automation" allowServiceSelector />
           </Reveal>
         </div>
       </div>

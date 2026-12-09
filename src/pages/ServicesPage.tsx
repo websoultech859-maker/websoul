@@ -11,10 +11,13 @@ import {
 import { ServicesHero } from '../components/services/ServicesHero';
 import { CategoryHero, HeroCategoryNavBar } from '../components/services/CategoryHeroes';
 import { ServicesExplorer } from '../components/services/ServicesExplorer';
+import { ServiceImpactCalculator } from '../components/services/ServiceImpactCalculator';
+import { ServiceComparisonSection } from '../components/services/ServiceComparisonSection';
 import { DigitalWorkforceShowcase } from '../components/services/DigitalWorkforceShowcase';
 import { IntegrationsEcosystem } from '../components/services/IntegrationsEcosystem';
 import { RealProjectProof } from '../components/services/RealProjectProof';
 import { ServicesProcessAndFAQ } from '../components/services/ServicesProcessAndFAQ';
+import { ServiceAuditSection } from '../components/services/ServiceAuditSection';
 
 const VALID_CATEGORY_IDS = new Set(SERVICE_CATEGORIES.map((c) => c.id));
 
@@ -140,6 +143,18 @@ export function ServicesPage({ navigate }: { navigate: (page: Page, id?: number)
         onSelectCategory={(categoryId) => handleSelectHeroAndServices(categoryId)}
       />
 
+      {/* Interactive Business Impact / Cost Calculator tailored to the active service */}
+      <ServiceImpactCalculator
+        categoryId={activeCategoryId}
+        navigate={navigate}
+      />
+
+      {/* Traditional vs Compromise vs WebSoul Comparison Matrix tailored to the active service */}
+      <ServiceComparisonSection
+        categoryId={activeCategoryId}
+        navigate={navigate}
+      />
+
       <DigitalWorkforceShowcase navigate={navigate} />
 
       <IntegrationsEcosystem />
@@ -147,6 +162,9 @@ export function ServicesPage({ navigate }: { navigate: (page: Page, id?: number)
       <RealProjectProof navigate={navigate} />
 
       <ServicesProcessAndFAQ navigate={navigate} />
+
+      {/* Service-specific Free Audit Section at the bottom of all 6 service pages */}
+      <ServiceAuditSection categoryId={activeCategoryId} />
     </div>
   );
 }

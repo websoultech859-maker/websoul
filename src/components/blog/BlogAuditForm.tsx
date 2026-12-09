@@ -28,7 +28,7 @@ const CLUSTERS: Record<AuditCluster, { heading: string; q1: Question; q2: Questi
   automation: {
     heading: 'Your free Automation Audit',
     q1: { id: 'automate', label: 'What do you want to automate? (pick any)', multi: true, options: ['Lead follow-up', 'Invoices & payments', 'Bookings & reminders', 'Reports', 'Copying data between tools', 'Other'] },
-    q2: { id: 'tools', label: 'What do you use today?', options: ['Zapier', 'Make', 'n8n', 'Spreadsheets & email', 'Nothing yet'] },
+    q2: { id: 'tools', label: 'What do you use today?', options: ['Zapier', 'Make', 'n8n', 'Spreadsheets & email', 'Nothing yet', 'Other'] },
   },
   crm: {
     heading: 'Your free Lead-to-CRM Audit',
@@ -38,7 +38,7 @@ const CLUSTERS: Record<AuditCluster, { heading: string; q1: Question; q2: Questi
   website: {
     heading: 'Your free Website Review',
     q1: { id: 'need', label: 'What do you need?', options: ['New website', 'Rebuild', 'Web app', 'Speed & SEO fixes'] },
-    q2: { id: 'builtOn', label: 'What is it built on now?', options: ['WordPress', 'Wix / Squarespace', 'Webflow', 'Custom code', 'No site yet'] },
+    q2: { id: 'builtOn', label: 'What is it built on now?', options: ['WordPress', 'Wix / Squarespace', 'Webflow', 'Custom code', 'No site yet', 'Other'] },
   },
   appointments: {
     heading: 'Your free Booking & Reminder Audit',
@@ -46,6 +46,13 @@ const CLUSTERS: Record<AuditCluster, { heading: string; q1: Question; q2: Questi
     q2: { id: 'reminders', label: 'How are reminders sent today?', options: ['Not sent', 'Staff phone', 'Text by hand', 'Automated'] },
   },
 };
+
+export function auditAnswerLines(questions: Question[], answers: Record<string, string[]>, other: Record<string, string>): string[] {
+  return questions.map((q) => {
+    const picked = (answers[q.id] || []).map((o) => (o === 'Other' ? `Other (${(other[q.id] || '').trim()})` : o));
+    return `${q.label.replace(/ \(pick any\)$/, '')}: ${picked.join(', ')}`;
+  });
+}
 
 const POINTS = [
   ['A look at your current set-up', 'we go through the tools, forms and hand-offs you use now.'],
@@ -73,6 +80,7 @@ export function BlogAuditForm({ blog }: { blog: { title: string; slug: string; c
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
   const [notes, setNotes] = useState('');
+  const [other, setOther] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<{ name: string; email: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -90,7 +98,11 @@ export function BlogAuditForm({ blog }: { blog: { title: string; slug: string; c
     });
   };
 
-  const stepComplete = step < 2 && steps[step].every((q) => (answers[q.id] || []).length > 0);
+  const answered = (q: Question) => {
+    const cur = answers[q.id] || [];
+    return cur.length > 0 && (!cur.includes('Other') || (other[q.id] || '').trim() !== '');
+  };
+  const stepComplete = step < 2 && steps[step].every(answered);
   const needsPhone = channel !== 'Email';
   const canSend = name.trim() && /\S+@\S+\.\S+/.test(email) && (!needsPhone || phone.trim()) && !sending;
 
@@ -107,7 +119,7 @@ export function BlogAuditForm({ blog }: { blog: { title: string; slug: string; c
       setSending(false);
       return;
     }
-    const answersAsLines = steps.flat().map((q) => `${q.label.replace(/ \(pick any\)$/, '')}: ${(answers[q.id] || []).join(', ')}`);
+    const answersAsLines = auditAnswerLines(steps.flat(), answers, other);
     const templateParams = {
       to_email: 'contact@websoul.tech',
       from_name: name,
@@ -204,9 +216,25 @@ export function BlogAuditForm({ blog }: { blog: { title: string; slug: string; c
               {step < 2 ? (
                 <div>
                   {steps[step].map((q) => (
-                    <div key={q.id} role={q.multi ? 'group' : 'radiogroup'} aria-label={q.label} className="mb-5">
-                      <p className={labelCls}>{q.label}</p>
-                      <div className="flex flex-wrap gap-2">{q.options.map((o) => chip(q, o))}</div>
+                    <div key={q.id} className="mb-5">
+                      <div role={q.multi ? 'group' : 'radiogroup'} aria-label={q.label}>
+                        <p className={labelCls}>{q.label}</p>
+                        <div className="flex flex-wrap gap-2">{q.options.map((o) => chip(q, o))}</div>
+                      </div>
+                      {(answers[q.id] || []).includes('Other') && (
+                        <div className="mt-3">
+                          <label htmlFor={`audit-other-${q.id}`} className={labelCls}>{q.multi ? 'Tell us what else*' : 'Tell us which one*'}</label>
+                          <input
+                            id={`audit-other-${q.id}`}
+                            type="text"
+                            required
+                            maxLength={100}
+                            value={other[q.id] || ''}
+                            onChange={(e) => setOther((o) => ({ ...o, [q.id]: e.target.value }))}
+                            className={inputCls}
+                          />
+                        </div>
+                      )}
                     </div>
                   ))}
                   <div className="flex justify-between gap-3">

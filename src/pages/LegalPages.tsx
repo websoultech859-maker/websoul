@@ -169,7 +169,7 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
             .
           </p>
           <p>
-            Our team works from Pakistan. Our correspondence address is {ADDRESS}. You can reach us at <Mail /> or +44 7401 890201.
+            Our team works from United Kingdom. Our correspondence address is {ADDRESS}. You can reach us at <Mail /> or +44 7401 890201.
           </p>
         </>
       ),
@@ -452,7 +452,7 @@ export function PrivacyPolicyPage({ navigate }: { navigate: Navigate }) {
       title: 'International transfers',
       body: (
         <p>
-          We work from Pakistan and our service providers store data in the United States and other countries. When we transfer personal
+          We work from United Kingdom and our service providers store data in the United States and other countries. When we transfer personal
           information across borders we rely on our providers' data protection terms and safeguards.
         </p>
       ),

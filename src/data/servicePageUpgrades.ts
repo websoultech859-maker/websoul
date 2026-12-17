@@ -951,13 +951,8 @@ export const SERVICE_AUDIT_CONFIGS: Record<string, ServiceAuditConfig> = {
     serviceOptions: [
       'AI Receptionist',
       'AI Appointment Booking Agent',
-      'AI Customer Support Agent',
-      'AI Lead Generation Automation',
-      'AI Email Automation',
       'AI Hiring & Recruitment Agent',
-      'AI Workflow Automation',
-      'AI Lead Follow-Up & Reactivation',
-      'Custom AI Agents',
+      'Lead Pipeline Automation',
     ],
     challengeLabel: 'Manual Bottlenecks or Enquiry Challenges',
     challengePlaceholder:

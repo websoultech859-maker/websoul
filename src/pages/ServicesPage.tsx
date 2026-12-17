@@ -140,11 +140,14 @@ export function ServicesPage({ navigate }: { navigate: (page: Page, id?: number)
         }
       />
 
-      {/* Interactive Business Impact / Cost Calculator tailored to the active service */}
-      <ServiceImpactCalculator
-        categoryId={activeCategoryId}
-        navigate={navigate}
-      />
+      {/* Interactive Business Impact / Cost Calculator tailored to the active service.
+          AI & Automation has per-automation calculators on its case study pages instead. */}
+      {activeCategoryId !== 'ai-automation' && (
+        <ServiceImpactCalculator
+          categoryId={activeCategoryId}
+          navigate={navigate}
+        />
+      )}
 
       {/* Traditional vs Compromise vs WebSoul Comparison Matrix tailored to the active service */}
       <ServiceComparisonSection

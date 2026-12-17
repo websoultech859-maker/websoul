@@ -228,7 +228,7 @@ export function ServicesExplorer({
                     '--card-accent-2': activeCategory.accentSecondaryHex,
                   } as React.CSSProperties
                 }
-                className="svc-card p-4 sm:p-5 flex flex-col justify-between h-full group"
+                className={`svc-card p-4 sm:p-5 flex flex-col justify-between h-full group ${service.caseStudyRoute ? 'cursor-pointer' : ''}`}
               >
                 <div>
                   {/* Compact Header: Icon + Title */}
@@ -254,23 +254,39 @@ export function ServicesExplorer({
 
                 {/* Compact Footer Interaction */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedService({ service, category: activeCategory })}
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-md ${theme.linkText}`}
-                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                  >
-                    <span>Explore Service</span>
-                    <LucideIcon name="arrow-right" className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
+                  {service.caseStudyRoute ? (
+                    // Stretched link: the whole card opens this service's automation case study.
+                    <a
+                      href={pathFor(service.caseStudyRoute)}
+                      onClick={linkClick(() => navigate(service.caseStudyRoute!))}
+                      aria-label={`${service.name}: view case study`}
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-md after:absolute after:inset-0 after:content-[''] ${theme.linkText}`}
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      <span>Explore Service</span>
+                      <LucideIcon name="arrow-right" className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedService({ service, category: activeCategory })}
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-md ${theme.linkText}`}
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      <span>Explore Service</span>
+                      <LucideIcon name="arrow-right" className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </button>
+                  )}
 
-                  <a
-                    href={pathFor('contact')}
-                    onClick={linkClick(() => navigate('contact'))}
-                    className="text-[11px] font-mono-tech font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white transition-colors"
-                  >
-                    Request scope →
-                  </a>
+                  {activeCategory.id !== 'ai-automation' && (
+                    <a
+                      href={pathFor('contact')}
+                      onClick={linkClick(() => navigate('contact'))}
+                      className="relative z-10 text-[11px] font-mono-tech font-medium text-slate-500 dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white transition-colors"
+                    >
+                      Request scope →
+                    </a>
+                  )}
                 </div>
               </article>
             ))}

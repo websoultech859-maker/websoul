@@ -1,61 +1,32 @@
-import React from 'react';
 import { pathFor, linkClick } from '../lib/links';
 import { Reveal, AnimatedStat } from '../motion';
+import type { LucideIconName } from '../components/services/ServiceIcons';
+import {
+  type HeroDemoData,
+  type CalculatorConfig,
+  Calculator,
+  BOOKING_URL,
+  CaseStudyShell,
+  CaseStudyHero,
+  Section,
+  SectionHeading,
+  IconCard,
+  CardGrid,
+  StepCard,
+  ListCard,
+  ResultsPanel,
+  ProofCard,
+  CompareTable,
+  Screenshot,
+  PlanCard,
+  FaqList,
+  TagList,
+  WorksWellWith,
+  FinalCta,
+  internalCta,
+} from '../components/caseStudy/CaseStudyKit';
 
-const BOOKING_URL = 'https://websoul.trafft.com';
 const IMG = '/automations/payloadpipe';
-const heading = { fontFamily: "'Space Grotesk', sans-serif" };
-
-
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="text-xs font-mono-tech uppercase tracking-widest text-blue-700 dark:text-cyan-400 font-semibold block mb-3">
-      {children}
-    </span>
-  );
-}
-
-function SectionTitle({ eyebrow, title, lead }: { eyebrow: string; title: string; lead?: string }) {
-  return (
-    <div className="max-w-3xl mb-8 sm:mb-12">
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="text-3xl sm:text-4xl font-bold text-[#0B192C] dark:text-white tracking-tight" style={heading}>
-        {title}
-      </h2>
-      {lead ? <p className="mt-4 text-base sm:text-lg leading-8 text-[#475569] dark:text-slate-400">{lead}</p> : null}
-    </div>
-  );
-}
-
-function Screenshot({ src, alt, caption, url }: { src: string; alt: string; caption: string; url: string }) {
-  return (
-    <figure className="min-w-0">
-      <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-[#0B1020] shadow-xl">
-        <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/10 bg-[#111a33]">
-          <div className="flex gap-1.5" aria-hidden="true">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
-          </div>
-          <span className="text-[11px] font-mono-tech text-slate-400 truncate min-w-0">{url}</span>
-          <span className="ml-auto shrink-0 rounded-md bg-amber-400/15 text-amber-300 text-[10px] font-mono-tech uppercase tracking-wider px-2 py-0.5">
-            Demo data
-          </span>
-        </div>
-        <img src={src} alt={alt} loading="lazy" decoding="async" width={1600} height={1000} className="block w-full h-auto" />
-      </div>
-      <figcaption className="mt-3 text-sm text-[#475569] dark:text-slate-400">{caption}</figcaption>
-    </figure>
-  );
-}
-
-function Check() {
-  return (
-    <svg viewBox="0 0 20 20" className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-      <path d="m4.5 10.5 3.5 3.5 7.5-8" />
-    </svg>
-  );
-}
 
 const keyFacts = [
   { value: '59 / 59', label: 'live tests passed', note: 'run against the production pipeline, Oct 2026' },
@@ -202,486 +173,350 @@ const faqs = [
 
 const stack = ['n8n (self-hosted)', 'Supabase Postgres', 'Row-level security', 'Next.js dashboard', 'Vercel', 'AWS'];
 
+const problemIcons: LucideIconName[] = ['filter', 'boxes', 'zap', 'trending-up'];
+const stepIcons: LucideIconName[] = ['shield-check', 'sparkles', 'filter', 'send'];
+const stepTags = ['Security', 'Data quality', 'No duplicates', 'Retries built in'];
+const securityIcons: LucideIconName[] = ['database', 'shield-check', 'globe', 'cog'];
+const audienceIcons: LucideIconName[] = ['door-open', 'wrench', 'compass', 'briefcase'];
+
+const bookCall = { label: 'Book a free call', href: BOOKING_URL, external: true };
+
+const heroDemo: HeroDemoData = {
+  kind: 'chat',
+  title: 'Lead pipeline',
+  status: '● Delivering leads live',
+  messages: [
+    { from: 'b', text: '⚡ New lead from Meta Lead Ads: "  José   Ñúñez  ", Jane.DOE@Example.COM', meta: '00:34:03' },
+    { from: 'b', text: '🔐 Key checked. Request authenticated.', meta: '00:34:03' },
+    { from: 'b', text: '🧹 Cleaned: José Ñúñez · jane.doe@example.com · +15550102345', meta: '00:34:04' },
+    { from: 'b', text: '🔎 No duplicate found. Lead claimed before delivery.', meta: '00:34:04' },
+    { from: 'b', text: 'Delivered ✅ to your CRM and logged in your dashboard.', meta: '00:34:05 · 1–3 s typical' },
+  ],
+  toasts: [
+    { icon: 'zap', title: 'New lead: Meta Ads', sub: 'via your connector', tone: 'emerald' },
+    { icon: 'filter', title: 'Cleaned & de-duplicated', sub: 'before delivery', tone: 'indigo' },
+    { icon: 'send', title: 'Delivered to CRM', sub: 'retried if the CRM is down', tone: 'amber' },
+  ],
+};
+
+const calc: CalculatorConfig = {
+  title: 'What are lost and duplicate leads',
+  accent: 'costing you?',
+  lead: 'Move the sliders to match your campaigns. It takes 20 seconds.',
+  inputs: [
+    { id: 'leads', label: 'Ad and form leads per month', min: 50, max: 5000, step: 50, default: 300 },
+    { id: 'lost', label: '% lost, duplicated or reaching the CRM late', min: 1, max: 40, step: 1, default: 8, unit: 'percent' },
+    { id: 'convert', label: '% of leads that become customers', min: 1, max: 60, step: 1, default: 15, unit: 'percent' },
+    { id: 'value', label: 'Average customer value', min: 50, max: 10000, step: 50, default: 500, unit: 'money' },
+  ],
+  compute: (v) => {
+    const lost = v.leads * (v.lost / 100) * (v.convert / 100);
+    const monthly = lost * v.value;
+    return {
+      label: 'Estimated revenue lost to dropped leads per year',
+      yearly: monthly * 12,
+      monthly,
+      count: lost * 12,
+      sub: '{month} every month · {count} customers lost a year',
+      recover: 'Recover just half of those leads and you gain {half} a year.',
+      tone: 'loss',
+    };
+  },
+  cta: { label: 'Book a free call', href: BOOKING_URL, external: true },
+  footnote: 'Estimate based on your slider values. On the call we send a test lead through and use your real lead volume.',
+};
+
 export function PayloadPipePage({ navigate }: { navigate: (page: any, id?: number) => void }) {
   return (
-    <div className="bg-white dark:bg-[#0F172A] transition-colors duration-300">
-      {/* HERO */}
-      <section className="pt-24 sm:pt-32 pb-14 sm:pb-20 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-          <a
-            href={pathFor('automations')}
-            onClick={linkClick(() => navigate('automations'))}
-            className="text-xs sm:text-sm font-mono-tech text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white transition-colors cursor-pointer mb-6"
-          >
-            ← All automations
-          </a>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <Reveal className="lg:col-span-6">
-              <Eyebrow>Product build · Lead routing</Eyebrow>
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-bold text-[#0B192C] dark:text-white tracking-tight leading-[1.08]" style={heading}>
-                Every ad lead, cleaned and in your CRM within seconds.
-              </h1>
-              <p className="mt-6 text-base sm:text-lg leading-8 text-[#475569] dark:text-slate-400">
-                PayloadPipe is the lead pipeline we built for businesses running Google and Meta ads. It collects leads from every source,
-                fixes messy data, stops duplicates and delivers to your CRM, with a dashboard that shows every lead that arrived and every
-                one that could not be delivered.
-              </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a
-                  href={BOOKING_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 bg-[#0B192C] dark:bg-blue-600 hover:bg-[#1E3A8A] dark:hover:bg-blue-500 text-white font-semibold rounded-xl px-6 py-3.5 transition-colors"
-                  style={heading}
-                >
-                  Book a free call →
-                </a>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-medium text-[#0B192C] dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-                  style={heading}
-                >
-                  See how it works
-                </a>
-              </div>
-            </Reveal>
-            <Reveal className="lg:col-span-6" delay={120}>
-              <Screenshot
-                src={`${IMG}/dashboard-overview.webp`}
-                alt="Demo data. PayloadPipe client dashboard: 99.2% success rate, 248 delivered, 2 failed, and a table of recent Facebook, Google and website leads"
-                caption="The client dashboard: delivery health and the latest leads by source."
-                url="payloadpipe-dashboard.vercel.app/dashboard"
-              />
-            </Reveal>
-          </div>
+    <CaseStudyShell>
+      <CaseStudyHero
+        navigate={navigate}
+        crumb="PayloadPipe"
+        badge="Product build · Lead routing"
+        title="Every ad lead, cleaned and in your CRM"
+        accent="within seconds."
+        lead={
+          <p>
+            PayloadPipe is the lead pipeline we built for businesses running Google and Meta ads. It collects leads from every source,
+            fixes messy data, stops duplicates and delivers to your CRM, with a dashboard that shows every lead that arrived and every
+            one that could not be delivered.
+          </p>
+        }
+        primary={bookCall}
+        secondary={{ label: 'See how it works', href: '#how-it-works' }}
+        checks={['1–3 s typical delivery', 'Duplicates stopped', '0 leads lost in failure tests']}
+        demo={heroDemo}
+      />
 
-          <dl className="mt-12 sm:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {keyFacts.map((f) => (
-              <div key={f.label} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 p-4 sm:p-5">
-                <dt className="text-xs font-mono-tech uppercase tracking-wider text-[#64748B] dark:text-slate-400">{f.label}</dt>
-                <dd className="mt-1 text-2xl sm:text-3xl font-bold text-[#0B192C] dark:text-white" style={heading}><AnimatedStat value={f.value} /></dd>
-                <dd className="mt-1 text-xs text-[#64748B] dark:text-slate-500">{f.note}</dd>
-              </div>
-            ))}
-          </dl>
+      {/* PROBLEM */}
+      <Section labelledBy="pp-problem">
+        <SectionHeading
+          id="pp-problem"
+          pill="The problem"
+          title="Ad leads are easy to buy and"
+          accent="easy to lose."
+          lead="Businesses running campaigns on several platforms usually glue them to the CRM with task-based automations. It works until volume grows, the CRM hiccups, or the same person submits twice."
+        />
+        <CardGrid cols={4}>
+          {problems.map((p, i) => (
+            <Reveal key={p.title}>
+              <IconCard icon={problemIcons[i]} tone="rose" title={p.title} body={p.body} />
+            </Reveal>
+          ))}
+        </CardGrid>
+      </Section>
+
+      {/* HOW IT WORKS */}
+      <Section id="how-it-works" labelledBy="pp-how">
+        <SectionHeading
+          id="pp-how"
+          pill="How it works"
+          title="One pipeline from every ad platform"
+          accent="to your CRM."
+          lead="Each lead passes the same four checks, in order, before it reaches a destination. A lead that fails a check is answered with a clear reason instead of disappearing."
+        />
+        <CardGrid cols={4}>
+          {steps.map((s, i) => (
+            <Reveal key={s.name}>
+              <StepCard n={i + 1} icon={stepIcons[i]} title={s.name} tag={stepTags[i]} body={s.detail} />
+            </Reveal>
+          ))}
+        </CardGrid>
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+          <Reveal>
+            <ListCard icon="magnet" tone="cyan" title="Sources" items={sources} />
+          </Reveal>
+          <Reveal>
+            <ListCard icon="plug-zap" tone="emerald" title="Destinations" items={destinations} />
+          </Reveal>
         </div>
-      </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
-        {/* PROBLEM */}
-        <section className="py-16 sm:py-24" aria-labelledby="pp-problem">
-          <Reveal>
-            <div id="pp-problem">
-              <SectionTitle
-                eyebrow="The problem"
-                title="Ad leads are easy to buy and easy to lose."
-                lead="Businesses running campaigns on several platforms usually glue them to the CRM with task-based automations. It works until volume grows, the CRM hiccups, or the same person submits twice."
-              />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-            {problems.map((p, i) => (
-              <Reveal key={p.title} delay={i * 60}>
-                <div className="h-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-5 sm:p-6">
-                  <h3 className="text-lg font-bold text-[#0B192C] dark:text-white" style={heading}>{p.title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-[#475569] dark:text-slate-400">{p.body}</p>
-                </div>
+        <Reveal>
+          <div className="mt-14 sm:mt-20 grid lg:grid-cols-2 gap-5 sm:gap-6">
+            <figure className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#07111E]">
+              <figcaption className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-xs font-mono-tech text-slate-300">
+                <span>What Meta sends</span>
+                <span className="rounded-md bg-rose-500/15 px-2 py-0.5 text-rose-300">messy</span>
+              </figcaption>
+              <pre className="overflow-x-auto p-5 text-[12px] sm:text-[13px] leading-relaxed text-slate-200"><code>{rawLead}</code></pre>
+            </figure>
+            <figure className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#07111E]">
+              <figcaption className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-xs font-mono-tech text-slate-300">
+                <span>What your CRM receives</span>
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-emerald-300">clean</span>
+              </figcaption>
+              <pre className="overflow-x-auto p-5 text-[12px] sm:text-[13px] leading-relaxed text-slate-200"><code>{cleanLead}</code></pre>
+            </figure>
+          </div>
+          <p className="mx-auto mt-5 max-w-3xl text-center text-sm leading-6 text-[#475569] dark:text-slate-400">
+            Based on one of our live tests: spaces trimmed, the email lowercased, accents kept, and the phone number reduced to digits.
+            Fields you did not map are dropped, so the CRM only gets what it needs.
+          </p>
+        </Reveal>
+      </Section>
+
+      <Calculator config={calc} />
+
+      {/* RESULTS + PROOF */}
+      <Section labelledBy="pp-proof">
+        <SectionHeading
+          id="pp-proof"
+          pill="Tested, not promised"
+          title="59 live tests against the production pipeline."
+          accent="59 passed."
+          lead="We fired real requests at the live system and checked three things for each one: the response, what the receiving endpoint got, and what was written to the database. Two weaknesses the first run found were fixed and re-tested the same night."
+        />
+        <ResultsPanel
+          eyebrow="Results"
+          title="What the live tests showed."
+          body={<TagList items={testAreas} label="Areas covered by the tests" />}
+          stats={keyFacts.map((f) => ({ value: <AnimatedStat value={f.value} />, label: f.label, note: f.note }))}
+        />
+        <div className="mt-6">
+          <CardGrid cols={3}>
+            {proofs.map((p) => (
+              <Reveal key={p.title}>
+                <ProofCard {...p} />
               </Reveal>
             ))}
-          </div>
-        </section>
+          </CardGrid>
+        </div>
+      </Section>
 
-        {/* HOW IT WORKS */}
-        <section id="how-it-works" className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800 scroll-mt-24" aria-labelledby="pp-how">
-          <Reveal>
-            <div id="pp-how">
-              <SectionTitle
-                eyebrow="How it works"
-                title="One pipeline from every ad platform to your CRM."
-                lead="Each lead passes the same four checks, in order, before it reaches a destination. A lead that fails a check is answered with a clear reason instead of disappearing."
-              />
-            </div>
-          </Reveal>
-          <Reveal>
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1.35fr_auto_1fr] gap-4 lg:gap-3 items-stretch">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 bg-[#F8FAFC] dark:bg-slate-800/40">
-                <h3 className="text-xs font-mono-tech uppercase tracking-widest text-[#64748B] dark:text-slate-400 mb-3">Sources</h3>
-                <ul className="space-y-2.5">
-                  {sources.map((s) => (
-                    <li key={s.name} className="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 px-3 py-2.5">
-                      <span className="block text-sm font-semibold text-[#0B192C] dark:text-white">{s.name}</span>
-                      <span className="block text-xs text-[#64748B] dark:text-slate-400">{s.detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="flex items-center justify-center text-blue-600 dark:text-blue-400" aria-hidden="true">
-                <span className="text-2xl lg:rotate-0 rotate-90">→</span>
-              </div>
-              <div className="rounded-xl border-2 border-blue-600/70 dark:border-blue-500/70 p-4 sm:p-5 bg-blue-50/60 dark:bg-blue-500/10">
-                <h3 className="text-xs font-mono-tech uppercase tracking-widest text-blue-700 dark:text-blue-300 mb-3">PayloadPipe</h3>
-                <ol className="space-y-2.5">
-                  {steps.map((s, i) => (
-                    <li key={s.name} className="flex gap-3 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 px-3 py-2.5">
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-bold" style={heading}>{i + 1}</span>
-                      <span>
-                        <span className="block text-sm font-semibold text-[#0B192C] dark:text-white">{s.name}</span>
-                        <span className="block text-xs leading-5 text-[#64748B] dark:text-slate-400">{s.detail}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="flex items-center justify-center text-blue-600 dark:text-blue-400" aria-hidden="true">
-                <span className="text-2xl lg:rotate-0 rotate-90">→</span>
-              </div>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 bg-[#F8FAFC] dark:bg-slate-800/40">
-                <h3 className="text-xs font-mono-tech uppercase tracking-widest text-[#64748B] dark:text-slate-400 mb-3">Destinations</h3>
-                <ul className="space-y-2.5">
-                  {destinations.map((d) => (
-                    <li key={d.name} className="rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 px-3 py-2.5">
-                      <span className="block text-sm font-semibold text-[#0B192C] dark:text-white">{d.name}</span>
-                      <span className="block text-xs text-[#64748B] dark:text-slate-400">{d.detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </Reveal>
+      {/* COMPARISON */}
+      <Section labelledBy="pp-compare">
+        <SectionHeading
+          id="pp-compare"
+          pill="Compared with Zapier"
+          title="Built for"
+          accent="one job."
+          lead="Zapier is excellent for connecting thousands of apps. PayloadPipe does one thing, moving ad leads into a CRM, and is built around the problems that job actually has."
+        />
+        <CompareTable
+          themLabel="Typical Zapier setup"
+          usLabel="PayloadPipe"
+          rows={comparison.map((c) => ({ row: c.row, them: c.zap, us: c.pp, usWins: c.ppWins }))}
+        />
+        <p className="mt-4 text-xs text-[#64748B] dark:text-slate-500">
+          Zapier is a trademark of Zapier, Inc. Comparison reflects a typical multi-step lead Zap as of October 2026; your setup and plan may differ. See zapier.com/pricing for current pricing.
+        </p>
+      </Section>
 
-          <Reveal>
-            <div className="mt-10 sm:mt-14 grid lg:grid-cols-2 gap-4 sm:gap-6">
-              <figure className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-[#07111E]">
-                <figcaption className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 text-xs font-mono-tech text-slate-300">
-                  <span>What Meta sends</span>
-                  <span className="text-rose-300">messy</span>
-                </figcaption>
-                <pre className="p-4 sm:p-5 text-[12px] sm:text-[13px] leading-relaxed text-slate-200 overflow-x-auto"><code>{rawLead}</code></pre>
-              </figure>
-              <figure className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-[#07111E]">
-                <figcaption className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 text-xs font-mono-tech text-slate-300">
-                  <span>What your CRM receives</span>
-                  <span className="text-emerald-300">clean</span>
-                </figcaption>
-                <pre className="p-4 sm:p-5 text-[12px] sm:text-[13px] leading-relaxed text-slate-200 overflow-x-auto"><code>{cleanLead}</code></pre>
-              </figure>
-            </div>
-            <p className="mt-4 text-sm text-[#475569] dark:text-slate-400">
-              Based on one of our live tests: spaces trimmed, the email lowercased, accents kept, and the phone number reduced to digits.
-              Fields you did not map are dropped, so the CRM only gets what it needs.
-            </p>
+      {/* DASHBOARD */}
+      <Section labelledBy="pp-dashboard">
+        <SectionHeading
+          id="pp-dashboard"
+          pill="The dashboard"
+          title="Your client sees every lead."
+          accent="You manage every client."
+          lead="Each client gets a private dashboard. Websoul manages plans, destinations and access from one admin view. The screenshots below use demo data."
+        />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Reveal className="lg:col-span-2">
+            <Screenshot
+              src={`${IMG}/dashboard-overview.webp`}
+              alt="Demo data. PayloadPipe client dashboard: 99.2% success rate, 248 delivered, 2 failed, and a table of recent Facebook, Google and website leads"
+              caption="The client dashboard: delivery health and the latest leads by source."
+              url="payloadpipe-dashboard.vercel.app/dashboard"
+              width={1600}
+              height={1000}
+            />
           </Reveal>
-        </section>
+          <Reveal>
+            <Screenshot
+              src={`${IMG}/dashboard-logs.webp`}
+              alt="Event logs listing delivered leads with source, external ID, destination and time, plus a Failed tab"
+              caption="Logs: every delivered lead with its source and destination, and a separate tab for failures."
+              url="payloadpipe-dashboard.vercel.app/dashboard/logs"
+              width={1600}
+              height={1000}
+            />
+          </Reveal>
+          <Reveal>
+            <Screenshot
+              src={`${IMG}/dashboard-connections.webp`}
+              alt="Connections page with inbound URLs for Facebook Lead Ads, Google Ads lead forms, website forms and Stripe, and the client's destination URLs"
+              caption="Connections: the inbound URL for each source and the CRMs leads are delivered to."
+              url="payloadpipe-dashboard.vercel.app/dashboard/connections"
+              width={1600}
+              height={1000}
+            />
+          </Reveal>
+          <Reveal className="lg:col-span-2">
+            <Screenshot
+              src={`${IMG}/admin-clients.webp`}
+              alt="Admin view listing client workspaces with plan, active or paused status, login email and destination"
+              caption="Admin: create client workspaces, set each plan, pause a client, or remove one with its login and destinations."
+              url="payloadpipe-dashboard.vercel.app/admin"
+              width={1600}
+              height={1000}
+            />
+          </Reveal>
+        </div>
+      </Section>
 
-        {/* PROOF */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-proof">
-          <Reveal>
-            <div id="pp-proof">
-              <SectionTitle
-                eyebrow="Tested, not promised"
-                title="59 live tests against the production pipeline. 59 passed."
-                lead="We fired real requests at the live system and checked three things for each one: the response, what the receiving endpoint got, and what was written to the database. Two weaknesses the first run found were fixed and re-tested the same night."
-              />
-            </div>
-          </Reveal>
-          <div className="flex flex-wrap gap-2 mb-8">
-            {testAreas.map((t) => (
-              <span key={t} className="rounded-lg px-3 py-1.5 font-mono-tech text-xs border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-[#0B192C] dark:text-slate-200">
-                {t}
-              </span>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {proofs.map((p, i) => (
-              <Reveal key={p.title} delay={i * 50}>
-                <div className="h-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-5">
-                  <p className="text-xs font-mono-tech uppercase tracking-wider text-[#64748B] dark:text-slate-400">{p.title}</p>
-                  <p className="mt-2 text-lg font-bold text-[#0B192C] dark:text-white" style={heading}>{p.result}</p>
-                  <p className="mt-2 text-sm leading-6 text-[#475569] dark:text-slate-400">{p.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
+      {/* SECURITY */}
+      <Section labelledBy="pp-security">
+        <SectionHeading id="pp-security" pill="Security" title="Lead data is personal data." accent="We treat it that way." />
+        <CardGrid cols={4}>
+          {security.map((s, i) => (
+            <Reveal key={s.title}>
+              <IconCard icon={securityIcons[i]} tone="emerald" title={s.title} body={s.body} />
+            </Reveal>
+          ))}
+        </CardGrid>
+      </Section>
 
-        {/* DASHBOARD */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-dashboard">
-          <Reveal>
-            <div id="pp-dashboard">
-              <SectionTitle
-                eyebrow="The dashboard"
-                title="Your client sees every lead. You manage every client."
-                lead="Each client gets a private dashboard. Websoul manages plans, destinations and access from one admin view. The screenshots below use demo data."
-              />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
-            <Reveal>
-              <Screenshot
-                src={`${IMG}/dashboard-logs.webp`}
-                alt="Event logs listing delivered leads with source, external ID, destination and time, plus a Failed tab"
-                caption="Logs: every delivered lead with its source and destination, and a separate tab for failures."
-                url="payloadpipe-dashboard.vercel.app/dashboard/logs"
+      {/* INTEGRATIONS */}
+      <Section labelledBy="pp-integrations">
+        <SectionHeading id="pp-integrations" pill="Lead sources" title="Where leads can" accent="come from today." />
+        <CardGrid cols={4}>
+          {integrations.map((s) => (
+            <Reveal key={s.name}>
+              <IconCard icon="webhook" tone={s.status === 'Direct' ? 'emerald' : 'amber'} badge={s.status} title={s.name} body={s.body} />
+            </Reveal>
+          ))}
+        </CardGrid>
+      </Section>
+
+      {/* AUDIENCE */}
+      <Section labelledBy="pp-audience">
+        <SectionHeading id="pp-audience" pill="Who it's for" title="Teams that pay for leads and" accent="can't afford to lose them." />
+        <CardGrid cols={4}>
+          {audiences.map((a, i) => (
+            <Reveal key={a.title}>
+              <IconCard icon={audienceIcons[i]} tone="cyan" title={a.title} body={a.body} />
+            </Reveal>
+          ))}
+        </CardGrid>
+      </Section>
+
+      {/* PRICING */}
+      <Section id="pricing" labelledBy="pp-pricing">
+        <SectionHeading
+          id="pp-pricing"
+          pill="Pricing"
+          title="Flat monthly price."
+          accent="No per-lead or per-task fees."
+          lead="A one-time setup fee covers connecting your sources, mapping your fields and testing delivery into your CRM. Billed monthly, no long-term contract."
+        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+          {plans.map((p) => (
+            <Reveal key={p.name}>
+              <PlanCard
+                name={p.name}
+                blurb={p.blurb}
+                price={p.monthly}
+                setup={`+ ${p.setup} one-time setup`}
+                points={p.features}
+                featured={p.featured}
+                cta={{ label: 'Book a call', href: BOOKING_URL, external: true }}
               />
             </Reveal>
-            <Reveal delay={80}>
-              <Screenshot
-                src={`${IMG}/dashboard-connections.webp`}
-                alt="Connections page with inbound URLs for Facebook Lead Ads, Google Ads lead forms, website forms and Stripe, and the client's destination URLs"
-                caption="Connections: the inbound URL for each source and the CRMs leads are delivered to."
-                url="payloadpipe-dashboard.vercel.app/dashboard/connections"
-              />
-            </Reveal>
-            <Reveal className="lg:col-span-2">
-              <Screenshot
-                src={`${IMG}/admin-clients.webp`}
-                alt="Admin view listing client workspaces with plan, active or paused status, login email and destination"
-                caption="Admin: create client workspaces, set each plan, pause a client, or remove one with its login and destinations."
-                url="payloadpipe-dashboard.vercel.app/admin"
-              />
-            </Reveal>
-          </div>
-        </section>
+          ))}
+        </div>
+        <p className="mt-5 text-center text-xs text-[#64748B] dark:text-slate-500">Prices in US dollars, excluding any taxes. Ad spend and your CRM subscription are billed separately by those providers.</p>
+      </Section>
 
-        {/* SECURITY */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-security">
-          <Reveal>
-            <div id="pp-security">
-              <SectionTitle eyebrow="Security" title="Lead data is personal data. We treat it that way." />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-            {security.map((s, i) => (
-              <Reveal key={s.title} delay={i * 60}>
-                <div className="h-full rounded-xl border border-slate-200 dark:border-slate-700 p-5 sm:p-6 bg-[#F8FAFC] dark:bg-slate-800/40">
-                  <h3 className="text-lg font-bold text-[#0B192C] dark:text-white" style={heading}>{s.title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-[#475569] dark:text-slate-400">{s.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        {/* COMPARISON */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-compare">
-          <Reveal>
-            <div id="pp-compare">
-              <SectionTitle
-                eyebrow="Compared with Zapier"
-                title="Built for one job."
-                lead="Zapier is excellent for connecting thousands of apps. PayloadPipe does one thing, moving ad leads into a CRM, and is built around the problems that job actually has."
-              />
-            </div>
-          </Reveal>
-          <Reveal>
-            {/* Phones: one card per row so both columns stay readable */}
-            <ul className="sm:hidden space-y-3">
-              {comparison.map((c) => (
-                <li key={c.row} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 p-4">
-                  <p className="font-semibold text-[#0B192C] dark:text-slate-100 text-sm">{c.row}</p>
-                  <dl className="mt-3 space-y-3 text-sm">
-                    <div>
-                      <dt className="text-[11px] font-mono-tech uppercase tracking-wider text-blue-700 dark:text-cyan-400">PayloadPipe</dt>
-                      <dd className={`mt-1 flex gap-2 ${c.ppWins ? 'text-[#0B192C] dark:text-white' : 'text-[#475569] dark:text-slate-400'}`}>{c.ppWins ? <Check /> : null}<span>{c.pp}</span></dd>
-                    </div>
-                    <div>
-                      <dt className="text-[11px] font-mono-tech uppercase tracking-wider text-[#64748B] dark:text-slate-500">Typical Zapier setup</dt>
-                      <dd className={`mt-1 flex gap-2 ${c.ppWins ? 'text-[#475569] dark:text-slate-400' : 'text-[#0B192C] dark:text-white'}`}>{c.ppWins ? null : <Check />}<span>{c.zap}</span></dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-            <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="bg-[#F8FAFC] dark:bg-slate-800/60 text-[#0B192C] dark:text-white">
-                  <tr>
-                    <th scope="col" className="px-4 sm:px-5 py-3 font-semibold w-[22%]">&nbsp;</th>
-                    <th scope="col" className="px-4 sm:px-5 py-3 font-semibold" style={heading}>PayloadPipe</th>
-                    <th scope="col" className="px-4 sm:px-5 py-3 font-semibold" style={heading}>Typical Zapier setup</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-                  {comparison.map((c) => (
-                    <tr key={c.row} className="align-top">
-                      <th scope="row" className="px-4 sm:px-5 py-3.5 font-semibold text-[#0B192C] dark:text-slate-100">{c.row}</th>
-                      <td className={`px-4 sm:px-5 py-3.5 ${c.ppWins ? 'text-[#0B192C] dark:text-white' : 'text-[#475569] dark:text-slate-400'}`}>
-                        <span className="flex gap-2">{c.ppWins ? <Check /> : null}<span>{c.pp}</span></span>
-                      </td>
-                      <td className={`px-4 sm:px-5 py-3.5 ${c.ppWins ? 'text-[#475569] dark:text-slate-400' : 'text-[#0B192C] dark:text-white'}`}>
-                        <span className="flex gap-2">{c.ppWins ? null : <Check />}<span>{c.zap}</span></span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-xs text-[#64748B] dark:text-slate-500">
-              Zapier is a trademark of Zapier, Inc. Comparison reflects a typical multi-step lead Zap as of October 2026; your setup and plan may differ. See zapier.com/pricing for current pricing.
-            </p>
-          </Reveal>
-        </section>
-
-        {/* INTEGRATIONS */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-integrations">
-          <Reveal>
-            <div id="pp-integrations">
-              <SectionTitle eyebrow="Lead sources" title="Where leads can come from today." />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-            {integrations.map((s, i) => (
-              <Reveal key={s.name} delay={i * 60}>
-                <div className="h-full rounded-xl border border-slate-200 dark:border-slate-700 p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-lg font-bold text-[#0B192C] dark:text-white" style={heading}>{s.name}</h3>
-                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-mono-tech uppercase tracking-wider ${s.status === 'Direct' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'}`}>
-                      {s.status}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-7 text-[#475569] dark:text-slate-400">{s.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        {/* AUDIENCE */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-audience">
-          <Reveal>
-            <div id="pp-audience">
-              <SectionTitle eyebrow="Who it's for" title="Teams that pay for leads and can't afford to lose them." />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {audiences.map((a, i) => (
-              <Reveal key={a.title} delay={i * 50}>
-                <div className="h-full rounded-xl border border-slate-200 dark:border-slate-700 p-5 bg-white dark:bg-slate-800/40">
-                  <h3 className="text-base font-bold text-[#0B192C] dark:text-white" style={heading}>{a.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#475569] dark:text-slate-400">{a.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        {/* PRICING */}
-        <section id="pricing" className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800 scroll-mt-24" aria-labelledby="pp-pricing">
-          <Reveal>
-            <div id="pp-pricing">
-              <SectionTitle
-                eyebrow="Pricing"
-                title="Flat monthly price. No per-lead or per-task fees."
-                lead="A one-time setup fee covers connecting your sources, mapping your fields and testing delivery into your CRM. Billed monthly, no long-term contract."
-              />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            {plans.map((p, i) => (
-              <Reveal key={p.name} delay={i * 70}>
-                <div className={`h-full flex flex-col rounded-2xl p-6 sm:p-7 border ${p.featured ? 'border-2 border-blue-600 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-500/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40'}`}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-bold text-[#0B192C] dark:text-white" style={heading}>{p.name}</h3>
-                    {p.featured ? <span className="rounded-md bg-blue-600 text-white text-[11px] font-mono-tech uppercase tracking-wider px-2 py-0.5">Recommended</span> : null}
-                  </div>
-                  <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{p.blurb}</p>
-                  <p className="mt-5 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-bold text-[#0B192C] dark:text-white" style={heading}>{p.monthly}</span>
-                    <span className="text-sm text-[#64748B] dark:text-slate-400">/ month</span>
-                  </p>
-                  <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">+ {p.setup} one-time setup</p>
-                  <ul className="mt-6 space-y-2.5 flex-1">
-                    {p.features.map((f) => (
-                      <li key={f} className="flex gap-2 text-sm text-[#334155] dark:text-slate-300"><Check />{f}</li>
-                    ))}
-                  </ul>
+      {/* FAQ */}
+      <Section labelledBy="pp-faq">
+        <SectionHeading id="pp-faq" pill="FAQ" title="Before" accent="you switch." />
+        <FaqList
+          items={faqs.map((f) => ({
+            q: f.q,
+            a:
+              f.q === 'Who can see our leads?' ? (
+                <>
+                  {f.a}{' '}
                   <a
-                    href={BOOKING_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`mt-7 inline-flex items-center justify-center rounded-xl px-5 py-3 font-semibold transition-colors ${p.featured ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'border border-slate-300 dark:border-slate-600 text-[#0B192C] dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800'}`}
-                    style={heading}
+                    href={pathFor('privacy')}
+                    onClick={linkClick(() => navigate('privacy'))}
+                    className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer"
                   >
-                    Book a call
+                    Read the policy
                   </a>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-[#64748B] dark:text-slate-500">Prices in US dollars, excluding any taxes. Ad spend and your CRM subscription are billed separately by those providers.</p>
-        </section>
+                </>
+              ) : (
+                f.a
+              ),
+          }))}
+        />
+        <div className="mt-12 flex justify-center">
+          <TagList items={stack} label="Built with" />
+        </div>
+      </Section>
 
-        {/* FAQ */}
-        <section className="py-16 sm:py-24 border-t border-slate-200 dark:border-slate-800" aria-labelledby="pp-faq">
-          <Reveal>
-            <div id="pp-faq">
-              <SectionTitle eyebrow="Questions" title="Before you switch." />
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 max-w-5xl">
-            {faqs.map((f) => (
-              <div key={f.q}>
-                <h3 className="text-base font-bold text-[#0B192C] dark:text-white" style={heading}>{f.q}</h3>
-                <p className="mt-2 text-sm leading-7 text-[#475569] dark:text-slate-400">
-                  {f.a}
-                  {f.q === 'Who can see our leads?' ? (
-                    <>
-                      {' '}
-                      <a
-                        href={pathFor('privacy')}
-                        onClick={linkClick(() => navigate('privacy'))}
-                        className="text-blue-700 dark:text-blue-400 underline underline-offset-2 cursor-pointer"
-                      >
-                        Read the policy
-                      </a>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-12 flex flex-wrap gap-2" aria-label="Built with">
-            {stack.map((t) => (
-              <span key={t} className="rounded-lg px-3 py-1.5 font-mono-tech text-xs border border-slate-200 dark:border-slate-700 text-[#475569] dark:text-slate-400">
-                {t}
-              </span>
-            ))}
-          </div>
-        </section>
+      <WorksWellWith current="payloadpipe" navigate={navigate} />
 
-        {/* CTA */}
-        <section className="pb-20 sm:pb-28">
-          <Reveal>
-            <div className="rounded-3xl bg-gradient-to-br from-[#0B192C] via-[#0F2747] to-[#0B192C] text-white p-8 sm:p-12 lg:p-14 border border-slate-800">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight max-w-2xl" style={{ ...heading, color: '#FFFFFF' }}>
-                See your own leads flow through it.
-              </h2>
-              <p className="mt-4 max-w-2xl text-slate-300 leading-7">
-                On a short call we look at where your leads come from today, send a test lead through PayloadPipe so you see exactly what your CRM would receive, and give you a fixed quote.
-              </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a
-                  href={BOOKING_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-500 px-6 py-3.5 font-semibold transition-colors"
-                  style={heading}
-                >
-                  Book a free call →
-                </a>
-                <a
-                  href={pathFor('contact')}
-                  onClick={linkClick(() => navigate('contact'))}
-                  className="inline-flex items-center justify-center rounded-xl border border-white/25 hover:bg-white/10 px-6 py-3.5 font-medium transition-colors cursor-pointer"
-                  style={heading}
-                >
-                  Send us a message
-                </a>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-      </div>
-    </div>
+      <FinalCta
+        icon="webhook"
+        title="See your own leads"
+        accent="flow through it."
+        lead="On a short call we look at where your leads come from today, send a test lead through PayloadPipe so you see exactly what your CRM would receive, and give you a fixed quote."
+        primary={bookCall}
+        secondary={internalCta('Send us a message', 'contact', navigate)}
+        checks={['Test lead sent live', 'Fixed quote', 'No long-term contract']}
+      />
+    </CaseStudyShell>
   );
 }

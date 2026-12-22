@@ -146,7 +146,7 @@ export function ContactPage() {
                       HQ Location
                     </div>
                     <div className="text-xs sm:text-sm font-bold text-[#0B192C] dark:text-slate-100">
-                      UK, 3 Fir Street, Bury BL9 7QG{' '}
+                      3 Fir Street, Bury, BL9 7QG, UK{' '}
                       <span className="font-normal text-slate-500 dark:text-slate-400 text-xs">
                         (Remote Worldwide)
                       </span>

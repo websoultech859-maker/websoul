@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Reveal } from '../motion';
 import { LucideIcon } from '../components/services/ServiceIcons';
 import { MultiStepAuditForm } from '../components/audit/MultiStepAuditForm';
+import { SocialIcon, socialLinks } from '../components/ui/SocialIcons';
 
 export function ContactPage() {
   const [copied, setCopied] = useState(false);
@@ -159,30 +160,21 @@ export function ContactPage() {
                     Social Channels
                   </div>
                   <div className="flex flex-wrap gap-2 font-mono-tech text-xs">
-                    <a
-                      href="https://github.com/websoultech859-maker"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0B192C] dark:text-slate-200 hover:border-violet-500 dark:hover:border-cyan-400 transition-colors"
-                    >
-                      GitHub
-                    </a>
-                    <a
-                      href="https://www.upwork.com/freelancers/~01d7d412bcc5a680b1"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0B192C] dark:text-slate-200 hover:border-violet-500 dark:hover:border-cyan-400 transition-colors"
-                    >
-                      Upwork
-                    </a>
-                    <a
-                      href="https://www.linkedin.com/company/websoultech/"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0B192C] dark:text-slate-200 hover:border-violet-500 dark:hover:border-cyan-400 transition-colors"
-                    >
-                      LinkedIn
-                    </a>
+                    {socialLinks.map((s) => (
+                      <a
+                        key={s.name}
+                        href={s.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Websoul on ${s.name}`}
+                        className="inline-flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold hover:border-violet-500 dark:hover:border-cyan-400 transition-colors"
+                      >
+                        <span className={`inline-flex ${s.colorClass}`}>
+                          <SocialIcon name={s.name} className="w-3.5 h-3.5" />
+                        </span>
+                        <span className={s.colorClass}>{s.name}</span>
+                      </a>
+                    ))}
                   </div>
                 </div>
               </div>

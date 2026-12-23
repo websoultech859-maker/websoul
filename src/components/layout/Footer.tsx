@@ -1,6 +1,7 @@
 import { pathFor, linkClick } from '../../lib/links';
 import { type Page } from '../../data/site';
 import { FooterLogo } from './Logo';
+import { SocialIcon, socialLinks } from '../ui/SocialIcons';
 
 export function Footer({ navigate, darkMode }: { navigate: (page: Page, id?: number) => void; darkMode?: boolean }) {
   const footerLinks: Page[] = ['work', 'services', 'automations', 'about', 'blog', 'contact'];
@@ -54,36 +55,22 @@ export function Footer({ navigate, darkMode }: { navigate: (page: Page, id?: num
                 Connect
               </h4>
               <ul className="space-y-2.5 sm:space-y-3">
-                <li>
-                  <a
-                    href="https://github.com/websoultech859-maker"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white link-underline cursor-pointer font-medium"
-                  >
-                    GitHub
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.upwork.com/freelancers/~01d7d412bcc5a680b1"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white link-underline cursor-pointer font-medium"
-                  >
-                    Upwork
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.linkedin.com/company/websoultech/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs sm:text-sm text-[#475569] dark:text-slate-400 hover:text-[#0B192C] dark:hover:text-white link-underline cursor-pointer font-medium"
-                  >
-                    LinkedIn
-                  </a>
-                </li>
+                {socialLinks.map((s) => (
+                  <li key={s.name}>
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Websoul on ${s.name}`}
+                      className="inline-flex flex-row items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer transition-opacity hover:opacity-80"
+                    >
+                      <span className={`inline-flex ${s.colorClass}`}>
+                        <SocialIcon name={s.name} />
+                      </span>
+                      <span className={`link-underline ${s.colorClass}`}>{s.name}</span>
+                    </a>
+                  </li>
+                ))}
                 <li>
                   <a
                     href="mailto:contact@websoul.tech"

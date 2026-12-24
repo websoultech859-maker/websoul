@@ -6,6 +6,7 @@ const WEBSITE_CATEGORIES = ['web development', 'next.js & react', 'seo & perform
 export function auditClusterFor(category = '', focusKeyword = ''): AuditCluster {
   const k = focusKeyword.toLowerCase();
   if (/crm|lead|integration|webhook|\bapi\b/.test(k)) return 'crm';
+  if (/invoice|late pay/.test(k)) return 'automation'; // before 'reminder' and 'template' can claim invoice posts
   if (/appointment|no-show|booking|reminder|clinic/.test(k)) return 'appointments';
   if (WEBSITE_CATEGORIES.includes(category.trim().toLowerCase()) || /website|web design|template|no-code|wordpress|seo/.test(k)) return 'website';
   return 'automation';
